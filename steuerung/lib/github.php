@@ -105,6 +105,20 @@ function gh_dispatch(string $workflow = 'deploy.yml'): bool
     return $status === 204;
 }
 
+/**
+ * Läuft oder wartet schon ein Lauf dieses Workflows? Dann startet die geplante Aufgabe keinen weiteren: Ein Upload dauert
+ * bis zu 20 Minuten, und solange er läuft, gilt der Fakt noch als fällig. Ohne diese Prüfung kam alle 15 Minuten ein
+ * zweiter Lauf dazu, der nur Actions-Minuten kostete (Wunsch von Eric, 2026-11-11).
+ */
+function gh_workflow_busy(string $workflow = 'deploy.yml'): bool
+{
+    foreach (['in_progress', 'queued', 'waiting', 'pending', 'requested'] as $st) {
+        [$status, $data] = gh('GET', "/actions/workflows/$workflow/runs?status=$st&per_page=1");
+        if ($status === 200 && (int) ($data['total_count'] ?? 0) > 0) return true;
+    }
+    return false;
+}
+
 /** Git-Blob-SHA eines Textes, wie git hash-object ihn berechnet. */
 function git_blob_sha(string $content): string
 {

@@ -32,7 +32,8 @@ So funktioniert es:
 - Die Seite zeigt nur Fakten, deren `date` beim Bauen erreicht ist. Damit ein Fakt pünktlich erscheint, muss die Seite
   zur Slotzeit neu gebaut werden. Das macht die **geplante Aufgabe in Plesk**: Sie ruft alle 5 Minuten
   `https://steuerung.wtfact.xyz/api.php?r=cron&token=<STEUERUNG_CRON_TOKEN>` auf. Ist ein Fakt fällig, startet das
-  Dashboard „Hochladen zu IONOS“. Der Fakt ist dann nach etwa 3 Minuten online. Auch beim Öffnen des Dashboards wird
+  Dashboard „Hochladen zu IONOS“, aber nur, wenn nicht schon ein Upload läuft oder wartet (sonst kam bis zum 11.11.2026
+  pro Slot ein zweiter, überflüssiger Lauf dazu). Der Fakt ist dann nach etwa 3 Minuten online. Auch beim Öffnen des Dashboards wird
   ein fälliger Fakt angestoßen. Eine stündliche Prüfung auf GitHub gibt es seit dem 24.10.2026 nicht mehr (sie kostete
   rund 740 Actions-Minuten im Monat), die Plesk-Aufgabe muss also eingerichtet sein.
 - Planungs-Commits („Eingeplant“, „Zurück in den Pool“) lösen keinen Build und keinen Upload aus, sie ändern nichts Sichtbares.

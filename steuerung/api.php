@@ -51,6 +51,9 @@ function kick_if_due(PDO $db): ?string
     if (!$reason && fest_stale()) $reason = 'holiday';
     if (!$reason) return null;
     if (time() - (int) (meta_get('dispatched_at') ?? 0) < DISPATCH_GAP) return 'waiting';
+    // Ein laufender Upload bringt den Fakt gleich online; ein zweiter wäre doppelt. Hat der laufende ihn noch nicht
+    // dabei (vor dem Termin gestartet), ist der Fakt danach immer noch fällig und der nächste Aufruf startet neu.
+    if (gh_workflow_busy()) return 'running';
     meta_set('dispatched_at', (string) time());
     return gh_dispatch() ? 'started' : 'failed';
 }
