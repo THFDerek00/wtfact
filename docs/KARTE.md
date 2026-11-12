@@ -53,6 +53,7 @@ steuerung/           PHP-Teil des Dashboards (steuerung.wtfact.xyz)
 | Kategorien `/de/kategorien/` | `[lang]/[cats].astro` |
 | WTF-Charts | `[lang]/charts.astro` |
 | Adventskalender | `[lang]/advent.astro` → `components/pages/AdventPage.astro` |
+| Fakten-Duell `/de/duell/`, `/en/duel/` | `de/duell.astro`, `en/duel.astro` → `components/pages/DuelPage.astro`; Vorschaubild `og/duell/[lang].png.ts` |
 | Spiele / Ich / Geschenke | `de/spiele.astro`, `de/ich.astro`, `de/geschenke.astro` (+ `en/games`, `en/me`, `en/gifts`) → `components/pages/*` |
 | Gold-Fakt-Seite | `[lang]/science-jumper/[id].astro` |
 | Über, Impressum, Datenschutz, Korrekturen | `[lang]/about.astro`, `impressum.astro`, `datenschutz.astro`, `korrekturen.astro` |
@@ -66,10 +67,10 @@ steuerung/           PHP-Teil des Dashboards (steuerung.wtfact.xyz)
 `fest-art*.ts` (eigene SVG-Grafiken für Feiertage/Kategorien, Regeln oben in `fest-art.ts`).
 
 **Texte (`src/i18n/`)**: `ui.ts` (alle UI-Texte DE/EN, Kategorienamen, Slogan, Cookie-Banner), `extras.ts`
-(Spiele, Ich, Serie, Geschenkfinder, Tagesleiste), `advent.ts`, `halloween.ts`.
+(Spiele, Ich, Serie, Geschenkfinder, Tagesleiste), `duel.ts` (Fakten-Duell), `advent.ts`, `halloween.ts`.
 
 **Browser-Skripte (`src/scripts/`)**: `community.ts` (Daumen, Abstimmung → API), `fame.ts` (WTF-Charts),
-`quiz.ts`, `tageszahl.ts`, `streak.ts` (Serie/Ränge, `markActive()`), `gold.ts`, `jumper.ts` (Science Jumper),
+`quiz.ts`, `duel.ts` (Fakten-Duell: Link-Format, Runden), `tageszahl.ts`, `streak.ts` (Serie/Ränge, `markActive()`), `gold.ts`, `jumper.ts` (Science Jumper),
 `advent.ts`, `xmas.ts`, `halloween.ts`, `consent.ts` (Cookie-Einwilligung), `steuerung.ts` + `steuerung-3d.ts` (Dashboard).
 
 **Komponenten (`src/components/`)**
@@ -121,6 +122,7 @@ steuerung/           PHP-Teil des Dashboards (steuerung.wtfact.xyz)
 | UI-Text ändern | `src/i18n/ui.ts` (bzw. `extras.ts`, `advent.ts`, `halloween.ts`) |
 | Startseite umbauen | `src/pages/[lang]/index.astro`, `src/components/home/` |
 | Faktseite umbauen | `src/pages/[lang]/[...slug].astro` |
+| Fakten-Duell (Freunde per WhatsApp-Link herausfordern) | `src/components/pages/DuelPage.astro`, `src/scripts/duel.ts`, `src/i18n/duel.ts`, Fragen aus `src/data/quiz-*.ts`, Vorschaubild `duelOgImage` in `src/og.ts` |
 | Quizfragen nachlegen (samstags) | `src/data/quiz-wof.ts`, `quiz-first.ts`, Prüfung `scripts/check-quiz.mjs` |
 | Geschenkideen | `src/data/gifts.ts`, `scripts/check-gifts.mjs` |
 | Dashboard | `src/pages/steuerung/index.astro`, `src/scripts/steuerung.ts`, `steuerung/api.php`, `steuerung/lib/`; README „Dashboard“ |

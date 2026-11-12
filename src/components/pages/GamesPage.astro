@@ -14,11 +14,13 @@ import WhatFirst from '../home/WhatFirst.astro';
 import type { Lang } from '../../config';
 import { t, chartsPath } from '../../i18n/ui';
 import { x, gamesPath } from '../../i18n/extras';
+import { dt, duelPath } from '../../i18n/duel';
 interface Props { lang: Lang }
 const { lang } = Astro.props;
 const ui = t(lang);
 const e = x(lang);
 const gm = e.games;
+const duel = dt(lang);
 const other: Lang = lang === 'de' ? 'en' : 'de';
 const tiles = [
   { id: 'tageszahl', fest: 'nature', emoji: '🎯', cls: 'cat-nature', icon: 'target', name: e.number.name, text: gm.numberText },
@@ -49,6 +51,14 @@ const tiles = [
           </li>
         ))}
       </ul>
+      <a class="glow duel" href={duelPath(lang)} data-fest="wof">
+        <span class="glow-tile cat-weird d-emoji" aria-hidden="true"><span>⚔️</span></span>
+        <span class="t-text">
+          <span class="t-name">{duel.teaserTitle}</span>
+          <span class="t-sub">{duel.teaserText}</span>
+        </span>
+        <span class="btn btn--lime d-go"><Icon name="swords" /> {duel.name}</span>
+      </a>
     </div>
   </section>
   <JumpNav label={gm.jump} items={tiles.map((tl) => ({ id: tl.id, label: tl.name, icon: tl.icon }))} />
@@ -98,6 +108,11 @@ const tiles = [
   .t-state:empty { display: none; }
   .t-state[data-hot] { background: var(--yellow); }
   [data-tile='jumper'] .t-state::before { content: '🏆 '; }
+  /* Fakten-Duell (2026-11-12): breite Leuchtkarte unter den Spielen, führt auf /de/duell/ */
+  .duel { display: flex; align-items: center; gap: var(--space-5); margin-top: var(--space-8); padding: var(--space-5) var(--space-6); }
+  .d-emoji { width: var(--space-12); height: var(--space-12); font-size: var(--fs-emoji-sm); }
+  .duel .t-text { flex: 1 1 auto; }
+  .d-go { flex: none; }
   .gfoot { padding: var(--space-10) 0; }
   .note { margin: 0; font-weight: 700; }
   .note a { display: inline-flex; align-items: center; gap: var(--space-1); }
@@ -110,6 +125,9 @@ const tiles = [
     .t-emoji { width: var(--space-10); height: var(--space-10); }
     .t-name { font-size: var(--fs-md); }
     .t-sub { display: none; }
+    .duel { flex-wrap: wrap; padding: var(--space-4); }
+    .duel .t-sub { display: block; }
+    .d-go { flex: 1 1 100%; }
     .intro { margin-top: var(--space-8); font-size: var(--fs-lg); }
   }
 </style>
