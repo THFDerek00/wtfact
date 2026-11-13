@@ -10,6 +10,7 @@ import { berlinDay, addDays } from '../../week';
 import { categoryIcon } from '../../lib';
 import Icon from '../Icon.astro';
 import FestDeco from '../FestDeco.astro';
+import { dt, duelPath } from '../../i18n/duel';
 interface Props { lang: Lang }
 const { lang } = Astro.props;
 const ui = t(lang);
@@ -57,7 +58,7 @@ const texts = {
         <p><b data-verdict></b> <span data-why></span> <a data-src target="_blank" rel="noopener"><Icon name="badge-check" /> {q.source}</a></p>
         <button class="btn" type="button" data-next>{q.next} <Icon name="chevron-right" /></button>
       </div>
-      <div class="fin" data-fin hidden><p data-fin-text></p><button class="btn" type="button" data-again><Icon name="rotate-ccw" /> {q.again}</button></div>
+      <div class="fin" data-fin hidden><p data-fin-text></p><button class="btn" type="button" data-again><Icon name="rotate-ccw" /> {q.again}</button><a class="btn btn--lime" href={duelPath(lang)}><Icon name="swords" /> {dt(lang).teaserTitle}</a></div>
       <div class="stats">
         <div class="st"><span class="lb">{q.firstWrongPct}</span><span class="v v--pink" data-st="wrong">?</span><p data-st-text="wrong">{q.statEmpty}</p></div>
         <div class="st"><span class="lb">{q.closest}</span><span class="v" data-st="closest">–</span><p data-st-text="closest"></p></div>

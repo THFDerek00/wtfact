@@ -15,6 +15,20 @@ export const OCCASION_EMOJI: Record<Occasion, string> = {
 };
 export const WHO = ['kid', 'teen', 'adult'] as const;
 export type Who = (typeof WHO)[number];
+// Quiz „Für wen suchst du?“ (Wunsch von Eric, 2026-11-12) über der Ideenliste: Person → Interesse → Budget → Top 3.
+// Jede Person setzt ein Alter (who). `occasion` überschreibt den Anlass (Kollegen = Wichteln),
+// `boost` schiebt Ideen mit diesen Anlässen in den Top 3 nach vorn (Mama → Muttertags-Ideen usw.).
+export const PERSONAS = ['partner', 'mom', 'dad', 'friend', 'kid', 'teen', 'colleague'] as const;
+export type Persona = (typeof PERSONAS)[number];
+export const PERSONA: Record<Persona, { who: Who; emoji: string; occasion?: Occasion; boost?: Occasion[] }> = {
+  partner: { who: 'adult', emoji: '💘', boost: ['valentine'] },
+  mom: { who: 'adult', emoji: '💐', boost: ['mother'] },
+  dad: { who: 'adult', emoji: '🍻', boost: ['father'] },
+  friend: { who: 'adult', emoji: '🤝', boost: ['birthday', 'just'] },
+  kid: { who: 'kid', emoji: '🧸' },
+  teen: { who: 'teen', emoji: '🎧' },
+  colleague: { who: 'adult', emoji: '🎅', occasion: 'secret' },
+};
 export const INTERESTS = ['space', 'nature', 'science', 'tech', 'food', 'history', 'mind', 'fun', 'sport', 'language'] as const;
 export type Interest = (typeof INTERESTS)[number];
 export const INTEREST_EMOJI: Record<Interest, string> = {

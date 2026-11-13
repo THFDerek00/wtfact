@@ -54,6 +54,7 @@ steuerung/           PHP-Teil des Dashboards (steuerung.wtfact.xyz)
 | WTF-Charts | `[lang]/charts.astro` |
 | Adventskalender | `[lang]/advent.astro` → `components/pages/AdventPage.astro` |
 | Themenseiten für Google `/de/fakten/<thema>/`, `/en/facts/<topic>/` und Übersicht `/de/fakten/`, `/en/facts/` | `de/fakten/[topic].astro`, `de/fakten/index.astro` (+ `en/facts/…`) → `components/pages/TopicPage.astro`, `TopicsHub.astro` |
+| Fakten-Duell `/de/duell/`, `/en/duel/` | `de/duell.astro`, `en/duel.astro` → `components/pages/DuelPage.astro`; Vorschaubild `og/duell/[lang].png.ts` |
 | Spiele / Ich / Geschenke | `de/spiele.astro`, `de/ich.astro`, `de/geschenke.astro` (+ `en/games`, `en/me`, `en/gifts`) → `components/pages/*` |
 | Gold-Fakt-Seite | `[lang]/science-jumper/[id].astro` |
 | Über, Impressum, Datenschutz, Korrekturen | `[lang]/about.astro`, `impressum.astro`, `datenschutz.astro`, `korrekturen.astro` |
@@ -62,15 +63,15 @@ steuerung/           PHP-Teil des Dashboards (steuerung.wtfact.xyz)
 | Weiterleitungen alter Adressen | `astro.config.mjs` (`redirects`) |
 
 **Daten (`src/data/`)**: `topics.ts` (Themenseiten: Zuordnung der Fakten, SEO-Texte, Amazon-Produkte, Adressen), `holidays.ts` (Feiertagskalender + Farbwelten), `advent.ts` (Türchen, Quiz, Schätzen, Wichtel),
-`halloween.ts` (Kürbis-Verstecke), `gifts.ts` (Geschenkfinder), `quiz.ts` + `quiz-wof.ts` + `quiz-first.ts`
+`halloween.ts` (Kürbis-Verstecke), `gifts.ts` (Geschenkfinder samt Quiz-Personen), `quiz.ts` + `quiz-wof.ts` + `quiz-first.ts`
 (Wahr oder Fake / Was war zuerst, samstags 5 neue), `corrections.ts` (Korrekturen-Seite),
 `fest-art*.ts` (eigene SVG-Grafiken für Feiertage/Kategorien, Regeln oben in `fest-art.ts`).
 
 **Texte (`src/i18n/`)**: `ui.ts` (alle UI-Texte DE/EN, Kategorienamen, Slogan, Cookie-Banner), `extras.ts`
-(Spiele, Ich, Serie, Geschenkfinder, Tagesleiste), `advent.ts`, `halloween.ts`, `topics.ts` (Themenseiten).
+(Spiele, Ich, Serie, Geschenkfinder, Tagesleiste), `duel.ts` (Fakten-Duell), `advent.ts`, `halloween.ts`, `topics.ts` (Themenseiten).
 
 **Browser-Skripte (`src/scripts/`)**: `community.ts` (Daumen, Abstimmung → API), `fame.ts` (WTF-Charts),
-`quiz.ts`, `tageszahl.ts`, `streak.ts` (Serie/Ränge, `markActive()`), `gold.ts`, `jumper.ts` (Science Jumper),
+`quiz.ts`, `duel.ts` (Fakten-Duell: Link-Format, Runden), `tageszahl.ts`, `streak.ts` (Serie/Ränge, `markActive()`), `gold.ts`, `jumper.ts` (Science Jumper),
 `advent.ts`, `xmas.ts`, `halloween.ts`, `consent.ts` (Cookie-Einwilligung), `steuerung.ts` + `steuerung-3d.ts` (Dashboard).
 
 **Komponenten (`src/components/`)**
@@ -123,8 +124,9 @@ steuerung/           PHP-Teil des Dashboards (steuerung.wtfact.xyz)
 | Startseite umbauen | `src/pages/[lang]/index.astro`, `src/components/home/` |
 | Faktseite umbauen | `src/pages/[lang]/[...slug].astro` |
 | Themenseite anlegen oder ändern (neues Thema, SEO-Text, Produkte, Fakt ein-/ausschließen) | `src/data/topics.ts` (Regeln oben in der Datei), `src/components/pages/TopicPage.astro`, `src/i18n/topics.ts` |
+| Fakten-Duell (Freunde per WhatsApp-Link herausfordern) | `src/components/pages/DuelPage.astro`, `src/scripts/duel.ts`, `src/i18n/duel.ts`, Fragen aus `src/data/quiz-*.ts`, Vorschaubild `duelOgImage` in `src/og.ts` |
 | Quizfragen nachlegen (samstags) | `src/data/quiz-wof.ts`, `quiz-first.ts`, Prüfung `scripts/check-quiz.mjs` |
-| Geschenkideen | `src/data/gifts.ts`, `scripts/check-gifts.mjs` |
+| Geschenkideen, Geschenk-Quiz | `src/data/gifts.ts`, `src/components/pages/GiftsPage.astro`, `src/i18n/extras.ts` (`gifts`), `scripts/check-gifts.mjs` |
 | Dashboard | `src/pages/steuerung/index.astro`, `src/scripts/steuerung.ts`, `steuerung/api.php`, `steuerung/lib/`; README „Dashboard“ |
 | Veröffentlichungszeiten | `SLOT_TIMES` in `src/config.ts` + `steuerung/lib/bootstrap.php` + `.github/workflows/deploy.yml` |
 | Deployment, Upload, Plesk | `.github/workflows/deploy.yml`, `scripts/deploy-plan.mjs`; README „Hosting“ |

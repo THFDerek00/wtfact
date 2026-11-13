@@ -5,6 +5,9 @@
 // Der Anlass blendet nur Ideen mit `only` aus; jede Filterkombination zeigt mindestens 3 Ideen (scripts/check-gifts.mjs).
 // Werbung: Etikett, Provisionshinweis und rel="sponsored" wie bei ProductBox.astro.
 // Aussehen (2026-10-21, zweiter Wunsch): Filter und Ideen als Leuchtkarten (.glow) in der Farbwelt des Interesses.
+// Quiz (Wunsch von Eric, 2026-11-12): „Für wen suchst du?“ → Interesse → Budget, dann die Top 3 als Karten oben und die
+// Liste darunter passend gefiltert. Die Antworten stehen in der Adresse (?fuer=mom&interest=space&budget=2#quiz),
+// so lässt sich das Ergebnis teilen; die Startseite (SpecialTeaser.astro) springt mit ?fuer=… direkt zu Frage 2.
 import Base from '../../layouts/Base.astro';
 import FestDeco from '../FestDeco.astro';
 import Icon from '../Icon.astro';
@@ -14,11 +17,12 @@ import { t } from '../../i18n/ui';
 import { x, giftsPath } from '../../i18n/extras';
 import { postsFor, postUrl, amazonUrl, categoryIcon } from '../../lib';
 import { festOf } from '../../data/holidays';
-import { GIFTS, OCCASIONS, OCCASION_EMOJI, OCCASION_BY_MONTH, WHO, INTERESTS, INTEREST_EMOJI, type Interest } from '../../data/gifts';
+import { GIFTS, OCCASIONS, OCCASION_EMOJI, OCCASION_BY_MONTH, WHO, INTERESTS, INTEREST_EMOJI, PERSONAS, PERSONA, type Interest } from '../../data/gifts';
 interface Props { lang: Lang }
 const { lang } = Astro.props;
 const ui = t(lang);
 const g = x(lang).gifts;
+const q = g.quiz;
 const other: Lang = lang === 'de' ? 'en' : 'de';
 const posts = await postsFor(lang);
 const byKey = new Map(posts.map((p) => [p.data.translationKey, p]));
@@ -43,9 +47,49 @@ const order = GIFTS.map((gift) => {
     </div>
   </section>
 
-  <section class="sec sec--night gplay" data-edge data-gifts data-by-month={JSON.stringify(OCCASION_BY_MONTH)} data-count-text={JSON.stringify([g.results(1), g.results(9001)])}>
+  <section class="sec sec--night gplay" data-edge data-gifts data-by-month={JSON.stringify(OCCASION_BY_MONTH)} data-count-text={JSON.stringify([g.results(1), g.results(9001)])}
+    data-personas={JSON.stringify(PERSONA)} data-quiz-text={JSON.stringify({ top: q.top('§'), all: q.all(9001), whom: q.whom, shareText: q.shareText, copied: q.copied, share: q.share })}>
     <div class="wrap">
-      <div class="glow filters bleed" data-fest="fest">
+      <div class="glow quiz bleed" id="quiz" data-fest="fest" data-quiz data-step="1">
+        <div class="q-head">
+          <span class="q-kicker">{q.kicker}</span>
+          <span class="q-step" data-q-steplabel>{q.step(1)}</span>
+          <button class="linkish q-back" type="button" data-q-back hidden><Icon name="chevron-left" /> {q.back}</button>
+        </div>
+        <div class="q-pane" data-pane="1" data-steptext={q.step(1)}>
+          <h2 class="q-title">{q.persona}</h2>
+          <div class="q-opts">
+            {PERSONAS.map((p) => <button class="q-opt" type="button" data-q-persona={p}><span class="q-emo" aria-hidden="true">{PERSONA[p].emoji}</span>{q.personas[p]}</button>)}
+          </div>
+        </div>
+        <div class="q-pane" data-pane="2" data-steptext={q.step(2)} hidden>
+          <h2 class="q-title">{q.likes}</h2>
+          <div class="q-opts">
+            {INTERESTS.map((i) => <button class="q-opt" type="button" data-q-interest={i}><span class="q-emo" aria-hidden="true">{INTEREST_EMOJI[i]}</span>{g.interests[i]}</button>)}
+            <button class="q-opt q-opt--wide" type="button" data-q-interest=""><span class="q-emo" aria-hidden="true">🎲</span>{q.surprise}</button>
+          </div>
+        </div>
+        <div class="q-pane" data-pane="3" data-steptext={q.step(3)} hidden>
+          <h2 class="q-title">{q.budget}</h2>
+          <div class="q-opts">
+            {([1, 2, 3] as const).map((b) => <button class="q-opt" type="button" data-q-budget={b}><span class="q-emo" aria-hidden="true">{'💶'.repeat(b)}</span>{g.budgets[b]}</button>)}
+            <button class="q-opt" type="button" data-q-budget=""><span class="q-emo" aria-hidden="true">🤷</span>{q.anyBudget}</button>
+          </div>
+        </div>
+        <div class="q-pane" data-pane="4" hidden>
+          <h2 class="q-title" data-q-top tabindex="-1"></h2>
+          <ul class="gifts q-top" data-q-list></ul>
+          <div class="q-actions">
+            <a class="btn btn--orange" href="#ideen" data-q-all></a>
+            <button class="btn btn--ghost" type="button" data-q-share><Icon name="share-2" /> <span>{q.share}</span></button>
+            <button class="linkish" type="button" data-q-again>{q.again}</button>
+          </div>
+        </div>
+      </div>
+
+      <details class="glow filters" data-fest="fest" data-filters>
+        <summary class="f-sum">{q.filters} <Icon name="chevron-down" /></summary>
+        <div class="f-body">
         <fieldset>
           <legend>{g.occasion}</legend>
           <div class="pills" role="group" aria-label={g.occasion}>
@@ -73,9 +117,10 @@ const order = GIFTS.map((gift) => {
             {([1, 2, 3] as const).map((b) => <button class="chip opt" type="button" aria-pressed="false" data-budget={b}>{g.budgets[b]}</button>)}
           </div>
         </fieldset>
-      </div>
+        </div>
+      </details>
 
-      <div class="res-head">
+      <div class="res-head" id="ideen">
         <p class="count" data-count aria-live="polite"></p>
         <span class="pick-label">{ui.adLabel}</span>
       </div>
@@ -111,21 +156,28 @@ const order = GIFTS.map((gift) => {
 </Base>
 
 <script>
+  type Key = 'occasion' | 'who' | 'interest' | 'budget';
+  type Persona = { who: string; emoji: string; occasion?: string; boost?: string[] };
   const root = document.querySelector<HTMLElement>('[data-gifts]');
   if (root) {
     const params = new URLSearchParams(location.search);
-    const state: Record<'occasion' | 'who' | 'interest' | 'budget', string> = {
-      occasion: params.get('occasion') ?? (JSON.parse(root.dataset.byMonth!) as string[])[new Date().getMonth()] ?? 'just',
-      who: params.get('who') ?? '', interest: params.get('interest') ?? '', budget: '',
+    const personas = JSON.parse(root.dataset.personas!) as Record<string, Persona>;
+    const qt = JSON.parse(root.dataset.quizText!) as { top: string; all: string; whom: Record<string, string>; shareText: string; copied: string; share: string };
+    const monthOccasion = (JSON.parse(root.dataset.byMonth!) as string[])[new Date().getMonth()] ?? 'just';
+    const state: Record<Key, string> = {
+      occasion: params.get('occasion') ?? monthOccasion,
+      who: params.get('who') ?? '', interest: params.get('interest') ?? '', budget: params.get('budget') ?? '',
     };
     const counts = JSON.parse(root.dataset.countText!) as string[];
     const items = [...root.querySelectorAll<HTMLElement>('[data-gift]')];
     const list = root.querySelector<HTMLElement>('[data-list]')!;
+    let shown: HTMLElement[] = [];
+    const fits = (li: HTMLElement, occ = state.occasion) => `${li.dataset.occasions} ${li.dataset.only}`.split(' ').includes(occ);
     const apply = () => {
-      (Object.keys(state) as (keyof typeof state)[]).forEach((k) =>
-        root.querySelectorAll<HTMLButtonElement>(`[data-${k}]`).forEach((b) => b.tagName === 'BUTTON' && b.setAttribute('aria-pressed', String(b.dataset[k] === state[k]))),
+      (Object.keys(state) as Key[]).forEach((k) =>
+        root.querySelectorAll<HTMLButtonElement>(`button[data-${k}]`).forEach((b) => b.setAttribute('aria-pressed', String(b.dataset[k] === state[k]))),
       );
-      const shown = items.filter((li) => {
+      shown = items.filter((li) => {
         const only = li.dataset.only!;
         const ok = (!only || only.split(' ').includes(state.occasion))
           && (!state.who || li.dataset.who!.split(' ').includes(state.who))
@@ -135,9 +187,9 @@ const order = GIFTS.map((gift) => {
         return ok;
       });
       // Ideen für den gewählten Anlass zuerst (mit Hinweis „Passt besonders gut“), dann der Rest in fester Reihenfolge
-      const fits = (li: HTMLElement) => `${li.dataset.occasions} ${li.dataset.only}`.split(' ').includes(state.occasion);
       items.forEach((li) => li.toggleAttribute('data-fit', fits(li)));
-      [...shown.filter(fits), ...shown.filter((li) => !fits(li)), ...items.filter((li) => li.hidden)].forEach((li) => list.append(li));
+      shown = [...shown.filter((li) => fits(li)), ...shown.filter((li) => !fits(li))];
+      [...shown, ...items.filter((li) => li.hidden)].forEach((li) => list.append(li));
       root.querySelector('[data-count]')!.textContent = shown.length === 1 ? counts[0] : counts[1].replace('9001', String(shown.length));
       root.querySelector<HTMLElement>('[data-none]')!.hidden = shown.length > 0;
     };
@@ -149,7 +201,102 @@ const order = GIFTS.map((gift) => {
       }),
     );
     root.querySelector('[data-reset]')!.addEventListener('click', () => { state.who = ''; state.interest = ''; state.budget = ''; apply(); });
-    apply();
+
+    // Quiz: drei Fragen, dann die Top 3. Schreibt in denselben Zustand wie die Filter.
+    const quiz = root.querySelector<HTMLElement>('[data-quiz]')!;
+    const panes = [...quiz.querySelectorAll<HTMLElement>('[data-pane]')];
+    const back = quiz.querySelector<HTMLButtonElement>('[data-q-back]')!;
+    const stepLabel = quiz.querySelector<HTMLElement>('[data-q-steplabel]')!;
+    const answers = { persona: '', interest: '', budget: '' };
+    const history: number[] = [];
+    const go = (step: number, push = true) => {
+      const from = Number(quiz.dataset.step);
+      if (push && step !== from) history.push(from);
+      quiz.dataset.step = String(step);
+      panes.forEach((p) => (p.hidden = p.dataset.pane !== String(step)));
+      stepLabel.textContent = panes[step - 1].dataset.steptext ?? '';
+      stepLabel.hidden = step > 3;
+      back.hidden = history.length === 0 || step > 3;
+    };
+    const syncUrl = () => {
+      const u = new URL(location.href);
+      for (const k of ['fuer', 'interest', 'budget', 'who', 'occasion']) u.searchParams.delete(k);
+      if (answers.persona) u.searchParams.set('fuer', answers.persona);
+      // Leer = „überrasch mich“ bzw. „egal“; budget steht immer drin, damit ein geteilter Link direkt das Ergebnis zeigt
+      u.searchParams.set('interest', answers.interest);
+      u.searchParams.set('budget', answers.budget);
+      u.hash = 'quiz';
+      window.history.replaceState(null, '', u);
+    };
+    const result = () => {
+      const p = personas[answers.persona];
+      state.who = p?.who ?? '';
+      state.occasion = p?.occasion ?? monthOccasion;
+      state.interest = answers.interest;
+      state.budget = answers.budget;
+      apply();
+      // Top 3: Anlass passt (2 Punkte), passt zur Person, z. B. Muttertag bei Mama (1 Punkt), sonst Reihenfolge der Liste
+      const score = (li: HTMLElement) => (fits(li) ? 2 : 0) + ((p?.boost ?? []).some((o) => fits(li, o)) ? 1 : 0);
+      const top = shown.map((li, i) => ({ li, s: score(li), i })).sort((x, y) => y.s - x.s || x.i - y.i).slice(0, 3);
+      const ul = quiz.querySelector<HTMLElement>('[data-q-list]')!;
+      ul.replaceChildren(...top.map(({ li }) => {
+        const c = li.cloneNode(true) as HTMLElement;
+        c.hidden = false;
+        c.removeAttribute('data-gift');
+        c.querySelectorAll('[data-umami-event-place]').forEach((a) => a.setAttribute('data-umami-event-place', 'gifts-quiz'));
+        return c;
+      }));
+      const title = quiz.querySelector<HTMLElement>('[data-q-top]')!;
+      title.textContent = qt.top.replace('§', qt.whom[answers.persona] ?? '');
+      quiz.querySelector('[data-q-all]')!.textContent = qt.all.replace('9001', String(shown.length));
+      syncUrl();
+      go(4);
+      title.focus({ preventScroll: true });
+      (window as { umami?: { track: (e: string, d: object) => void } }).umami?.track('gift-quiz', { persona: answers.persona, interest: answers.interest || 'any', budget: answers.budget || 'any' });
+    };
+    quiz.querySelectorAll<HTMLButtonElement>('[data-q-persona]').forEach((b) => b.addEventListener('click', () => { answers.persona = b.dataset.qPersona!; go(2); }));
+    quiz.querySelectorAll<HTMLButtonElement>('[data-q-interest]').forEach((b) => b.addEventListener('click', () => { answers.interest = b.dataset.qInterest!; go(3); }));
+    quiz.querySelectorAll<HTMLButtonElement>('[data-q-budget]').forEach((b) => b.addEventListener('click', () => { answers.budget = b.dataset.qBudget!; result(); }));
+    back.addEventListener('click', () => go(history.pop() ?? 1, false));
+    quiz.querySelector('[data-q-again]')!.addEventListener('click', () => {
+      Object.assign(answers, { persona: '', interest: '', budget: '' });
+      history.length = 0;
+      go(1, false);
+      quiz.scrollIntoView({ block: 'start' });
+    });
+    const shareBtn = quiz.querySelector<HTMLButtonElement>('[data-q-share]')!;
+    shareBtn.addEventListener('click', async () => {
+      const url = location.href;
+      if (navigator.share) {
+        try { await navigator.share({ text: qt.shareText, url }); } catch { /* abgebrochen */ }
+        return;
+      }
+      try {
+        await navigator.clipboard.writeText(`${qt.shareText} ${url}`);
+        const label = shareBtn.querySelector('span')!;
+        label.textContent = qt.copied;
+        setTimeout(() => (label.textContent = qt.share), 2000);
+      } catch { window.open(`https://wa.me/?text=${encodeURIComponent(`${qt.shareText} ${url}`)}`, '_blank', 'noopener'); }
+    });
+
+    // Einstieg per Link: ?fuer=mom springt zu Frage 2, mit Interesse und Budget direkt zum Ergebnis
+    const fuer = params.get('fuer');
+    if (fuer && personas[fuer]) {
+      answers.persona = fuer;
+      if (params.has('budget')) {
+        answers.interest = params.get('interest') ?? '';
+        answers.budget = params.get('budget') ?? '';
+        result();
+        history.length = 0;
+        back.hidden = true;
+      } else {
+        go(2);
+      }
+      // Der Sprung zu #quiz passiert vor dem Umschalten, deshalb danach noch einmal hinscrollen
+      requestAnimationFrame(() => quiz.scrollIntoView({ block: 'start' }));
+    } else {
+      apply();
+    }
   }
 </script>
 
@@ -160,7 +307,33 @@ const order = GIFTS.map((gift) => {
   .word { margin: var(--space-5) calc(-1 * var(--space-4)) 0; font-size: var(--fs-display-2xl); text-transform: uppercase; text-shadow: var(--shift-mega) var(--shift-mega) 0 var(--fest-b); transform: rotate(-2deg); }
   .intro { max-width: 52ch; margin: var(--space-10) 0 0; font-size: var(--fs-xl); font-weight: 600; }
   .gplay { padding: 0 0 var(--space-12); }
-  .filters { z-index: 2; margin-top: calc(-1 * var(--bleed)); padding: var(--space-6); display: grid; gap: var(--space-5); }
+  .quiz { z-index: 2; margin-top: calc(-1 * var(--bleed)); padding: var(--space-6) var(--space-6) var(--space-8); scroll-margin-top: var(--space-10); }
+  .q-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3) var(--space-4); }
+  .q-kicker {
+    padding: var(--space-1) var(--space-3); border-radius: var(--radius-pill); background: var(--fest-b); color: var(--on-accent);
+    font-family: var(--font-display); font-weight: 800; font-size: var(--fs-sm); transform: rotate(-2deg);
+  }
+  .q-step { font-weight: 800; font-size: var(--fs-sm); color: var(--on-night-muted); }
+  .q-back { margin-left: auto; display: inline-flex; align-items: center; gap: var(--space-1); font-weight: 700; }
+  .q-title { margin: var(--space-5) 0 var(--space-5); font-size: var(--fs-display-md); color: var(--fest-a); outline: none; }
+  .q-opts { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 10rem), 1fr)); gap: var(--space-3); }
+  .q-opt {
+    display: flex; flex-direction: column; align-items: center; gap: var(--space-2); padding: var(--space-4) var(--space-3);
+    border: var(--bw-strong) solid var(--on-night); border-radius: var(--radius-md); background: var(--night); color: var(--on-night);
+    font-family: var(--font-display); font-weight: 800; font-size: var(--fs-lg); text-align: center; cursor: pointer;
+    transition: transform var(--dur) var(--ease-pop), background var(--dur) var(--ease);
+  }
+  .q-opt:hover { background: var(--fest-a); color: var(--on-accent); border-color: var(--on-accent); transform: translate(calc(-1 * var(--space-1)), calc(-1 * var(--space-1))) rotate(-1deg); box-shadow: var(--shadow-accent-sm); }
+  .q-opt--wide { grid-column: span 2; }
+  .q-emo { font-size: var(--fs-emoji-sm); filter: var(--emoji-shadow); }
+  .gifts.q-top { margin-top: var(--space-2); grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); }
+  .q-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-4); margin-top: var(--space-8); }
+  .q-actions .btn { border-color: var(--on-accent); }
+  .filters { margin-top: var(--space-10); padding: var(--space-5) var(--space-6); }
+  .f-sum { display: flex; align-items: center; gap: var(--space-2); font-family: var(--font-display); font-weight: 800; font-size: var(--fs-lg); cursor: pointer; list-style: none; }
+  .f-sum::-webkit-details-marker { display: none; }
+  .filters[open] .f-sum :global(.icon) { transform: rotate(180deg); }
+  .f-body { display: grid; gap: var(--space-5); margin-top: var(--space-5); }
   .filters .chip { background: var(--night); color: var(--on-night); border-color: var(--on-night); }
   fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
   legend { margin-bottom: var(--space-2); font-family: var(--font-display); font-weight: 800; font-size: var(--fs-lg); color: var(--fest-a); }
@@ -195,7 +368,9 @@ const order = GIFTS.map((gift) => {
   .linkish { font: inherit; color: inherit; background: none; border: 0; padding: 0; text-decoration: underline; cursor: pointer; }
   .fine { margin: var(--space-6) 0 0; font-size: var(--fs-sm); color: var(--on-night-muted); }
   @media (max-width: 760px) {
-    .filters { padding: var(--space-5); }
+    .filters, .quiz { padding: var(--space-5); }
+    .q-opts { grid-template-columns: repeat(2, 1fr); }
+    .q-opt { font-size: var(--fs-md); }
     .intro { margin-top: var(--space-8); font-size: var(--fs-lg); }
   }
 </style>
