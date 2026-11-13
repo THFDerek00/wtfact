@@ -214,6 +214,10 @@ Farben, Schrift, Abstände und Bausteine sind in `docs/design-system.md` beschri
     November bis Dezember als Sonderteaser. Neue Idee: Eintrag in `GIFTS` mit Suchbegriff (`query`), keine festen Produkt-Links.
     `occasions` = passt besonders (steht vorne mit Hinweis), `only` = erscheint nur bei diesen Anlässen. `npm run check`
     (`scripts/check-gifts.mjs`) verlangt für jedes Alter × Interesse × Budget × Anlass mindestens 3 Ideen.
+    Oben steht das Quiz „Für wen suchst du?“ (Person → Interesse → Budget → Top 3), Personen in `PERSONAS`/`PERSONA`
+    (`src/data/gifts.ts`), Texte unter `gifts.quiz` in `src/i18n/extras.ts`. Das Ergebnis steht in der Adresse
+    (`?fuer=mom&interest=space&budget=2#quiz`) und lässt sich teilen; der Teaser auf der Startseite springt mit `?fuer=…` zu Frage 2.
+    Umami-Ereignisse: `gift-quiz` (Ergebnis), `gift-teaser` (Klick auf der Startseite), Amazon-Klicks mit `place=gifts-quiz`.
 - **Neu:** Fakten der letzten 7 Tage (heute eingeschlossen) tragen das Etikett „Neu“ (`src/components/NewBadge.astro`).
   Der Browser prüft das nach, damit es auch ohne neuen Build verschwindet.
 

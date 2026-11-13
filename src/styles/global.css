@@ -978,6 +978,10 @@ a.glow:hover { transform: translate(calc(-1 * var(--space-1)), calc(-1 * var(--s
 .sec[data-edge='left']::before { clip-path: polygon(0 0, 100% 100%, 0 100%); }
 /* Dunkle Themen-Bühne: Kante nur in Nachtfarbe, sonst schneidet das Leuchten oben eine harte Linie */
 .fest-sky[data-edge]::before { background: var(--dots-night), var(--fest-night); background-size: var(--dots-size-md) var(--dots-size-md); }
+/* Fuß ohne Lücke: Endet die Seite mit einem farbigen Abschnitt (oder der Gold-Bühne), schließt der Fuß mit seiner schrägen
+   Kante direkt an. Skripte von Komponenten hinter dem letzten Abschnitt zählen nicht. „~“, weil zwischen <main> und Fuß
+   noch der Farbfluss (.flow-bg) liegt. */
+main:is(:has(> .sec:nth-last-child(1 of :not(script))), :has(> .vault:last-child)) ~ .foot.sec { margin-top: 0; }
 /* Farbfluss der Startseite im Dunkelmodus (PageFlow.astro, Eric 2026-10-24): ein Hintergrund aus einem Stück.
    Abschnitte sind durchsichtig und ohne schräge Kante, Farben und Leuchten liegen auf .flow-bg darunter. */
 .flow-bg { position: absolute; left: 0; top: 0; width: 100%; z-index: -1; pointer-events: none; }

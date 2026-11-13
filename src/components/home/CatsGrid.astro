@@ -49,6 +49,10 @@ const cats = CATEGORIES.map((c) => ({ c, list: posts.filter((p) => p.data.catego
   .corner { position: absolute; pointer-events: none; filter: var(--emoji-shadow); }
   .corner--big { right: calc(-1 * var(--space-4)); bottom: calc(-1 * var(--space-5)); width: 42%; max-width: 8rem; height: auto; transform: rotate(-10deg); }
   .corner--small { right: 38%; top: calc(-1 * var(--space-5)); width: 16%; max-width: 3rem; height: auto; transform: rotate(14deg); opacity: 0.9; }
+  /* Kompakte Kacheln (Startseite): Symbol kleiner, damit es lange Namen nicht überdeckt */
+  .cats:not(.cats--big) .corner--big { width: 30%; max-width: 5rem; }
+  /* Deko-Platz links in der Mitte liegt sonst genau auf dem Namen */
+  .cats .cat :global(.deco .d1) { top: 8%; left: 5%; }
   /* Die Symbole sind dunkle Linien: auf der dunklen Bühne hell zeichnen */
   .cat[data-fest] .corner { filter: invert(1) var(--emoji-shadow); }
   .cat:hover .corner--big { transform: rotate(4deg) scale(1.08); }

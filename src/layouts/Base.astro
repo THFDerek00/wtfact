@@ -21,6 +21,7 @@ import PumpkinLights from '../components/halloween/PumpkinLights.astro';
 import PumpkinStem from '../components/halloween/PumpkinStem.astro';
 import { at, adventPath } from '../i18n/advent';
 import { REVIEW_YEARS, reviewPath, rt, fill } from '../i18n/review';
+import { dt, duelPath } from '../i18n/duel';
 
 interface Props {
   lang: Lang;
@@ -63,7 +64,7 @@ const path = Astro.url.pathname;
 const xt = x(lang);
 const nav = [
   { id: 'facts', href: `/${lang}/`, label: ui.home.navFacts, tab: ui.home.tabs.facts, icon: 'zap', also: [] as string[] },
-  { id: 'games', href: gamesPath(lang), label: xt.nav.games, tab: xt.nav.gamesTab, icon: 'gamepad-2', also: [quizPath(lang), numberPath(lang), `/${lang}/science-jumper/`] },
+  { id: 'games', href: gamesPath(lang), label: xt.nav.games, tab: xt.nav.gamesTab, icon: 'gamepad-2', also: [quizPath(lang), numberPath(lang), `/${lang}/science-jumper/`, duelPath(lang)] },
   { id: 'cats', href: catsPath(lang), label: ui.home.catsAll, tab: ui.home.tabs.cats, icon: 'layout-grid', also: [] },
   { id: 'charts', href: chartsPath(lang), label: ui.fame.name, tab: ui.home.tabs.charts, icon: 'trophy', also: REVIEW_YEARS.map((y) => reviewPath(lang, y)) },
   { id: 'me', href: mePath(lang), label: xt.nav.me, tab: xt.nav.meTab, icon: 'flame', also: [youPath(lang), giftsPath(lang)] },
@@ -173,6 +174,7 @@ const nav = [
           {REVIEW_YEARS.map((y) => <a href={reviewPath(lang, y)}>{fill(rt(lang).nav, { y })}</a>)}
           <a href={catsPath(lang)}>{ui.home.catsAll}</a>
           <a href={jumperPath(lang)}>{ui.game.name}</a>
+          <a href={duelPath(lang)}>{dt(lang).name}</a>
           <a href={adventPath(lang)}>🎄 {xa.name}</a>
           <a href={giftsPath(lang)}>{xt.footer.gifts}</a>
           <a href={youPath(lang)}>{xt.footer.you}</a>
@@ -375,9 +377,20 @@ const nav = [
   .theme[aria-pressed='true']::before { content: none; }
   /* Fuß im Design „E“: dunkle Bühne mit gelbem Leuchten (Logofarben Gelb/Pink), schräge Kante, Logo riesig */
   .foot { margin-top: calc(var(--space-12) + var(--edge)); padding: var(--space-12) 0 var(--space-10); font-size: var(--fs-sm); }
-  /* Endet die Seite mit einem farbigen Abschnitt, schließt der Fuß direkt an (schräge Kante statt Lücke) */
-  /* Skripte von Komponenten (z. B. YouNumbers) stehen hinter dem letzten Abschnitt, sie zählen nicht */
-  main:has(> .sec:last-child) + .foot, main:has(> .sec:nth-last-child(1 of :not(script))) + .foot { margin-top: 0; }
+  /* Endet die Seite mit einem farbigen Abschnitt, schließt der Fuß direkt an: Regel steht in global.css („Fuß ohne Lücke“),
+     weil die Abschnitte aus anderen Komponenten kommen und ein Selektor hier sie nicht erreicht. */
+  /* Deko im Fuß: Plätze neben und über dem Text, nie auf den Links */
+  .foot.sec :global(.deco--lg .d2) { top: 26%; bottom: auto; }
+  .foot.sec :global(.deco--lg .d4) { left: auto; right: 22%; top: 20%; bottom: auto; }
+  .foot.sec :global(.deco--lg .d5) { top: 36%; right: 32%; }
+  @media (max-width: 760px) {
+    .foot.sec :global(.deco--lg .d0) { top: 3%; }
+    .foot.sec :global(.deco--lg .d1) { top: 5%; left: 46%; }
+    .foot.sec :global(.deco--lg .d2) { top: 2%; right: 6%; }
+    .foot.sec :global(.deco--lg .d3) { top: auto; bottom: 5%; right: 8%; }
+    .foot.sec :global(.deco--lg .d4) { top: auto; bottom: 4%; right: 46%; }
+    .foot.sec :global(.deco--lg .d5) { top: auto; bottom: 6%; right: auto; left: 6%; }
+  }
   .foot { --line: var(--on-night); --focus: var(--fest-a); --fest-glow-y: 70%; }
   .foot > .wrap { position: relative; z-index: 1; }
   .foot .logo { font-size: var(--fs-display-2xl); }
