@@ -141,8 +141,10 @@ const texts = {
 
     <!-- Deko je Kategorie für die großen Karten unter „Gerade ganz oben“ (das Skript holt sich die passende) -->
     {CATEGORIES.map((c) => <template data-deco={themeOf(c)}><FestDeco deco={festOf(c, '')?.deco ?? ['sparkle', 'star', 'gift', 'sparkle']} /></template>)}
+    <!-- Bewusst <div>: ein <a> als Wurzel dieser Vorlage setzt Astro zusätzlich leer hinter die Vorlage (Strich über dem Fuß).
+         bigCard() macht daraus den Link. -->
     <template data-tpl="big">
-      <a class="card big">
+      <div class="card big">
         <span class="big-art fest-sky" data-art aria-hidden="true"><span class="big-emoji" data-emoji></span></span>
         <span class="big-body">
           <span class="chip" data-chip></span>
@@ -151,7 +153,7 @@ const texts = {
           <span class="big-meta" data-meta></span>
           <span class="more">{ui.readMore} <Icon name="chevron-right" /></span>
         </span>
-      </a>
+      </div>
     </template>
     <template data-tpl="tip">
       <li>
@@ -200,7 +202,10 @@ const texts = {
   const themeOf = (cat: string) => (cat === 'horror' ? 'grusel' : cat === 'holiday' ? 'fest' : cat);
 
   function bigCard(fact: FactInfo, chip: string, accent: boolean, meta: string) {
-    const card = tpl('big') as HTMLAnchorElement;
+    const box = tpl('big');
+    const card = document.createElement('a');
+    for (const at of box.attributes) card.setAttribute(at.name, at.value);
+    card.append(...box.childNodes);
     card.href = fact.url;
     card.dataset.fest = themeOf(fact.cat);
     const deco = root.querySelector<HTMLTemplateElement>(`template[data-deco="${themeOf(fact.cat)}"]`);
