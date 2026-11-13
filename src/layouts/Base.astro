@@ -20,6 +20,7 @@ import { ht } from '../i18n/halloween';
 import PumpkinLights from '../components/halloween/PumpkinLights.astro';
 import PumpkinStem from '../components/halloween/PumpkinStem.astro';
 import { at, adventPath } from '../i18n/advent';
+import { REVIEW_YEARS, reviewPath, rt, fill } from '../i18n/review';
 
 interface Props {
   lang: Lang;
@@ -64,7 +65,7 @@ const nav = [
   { id: 'facts', href: `/${lang}/`, label: ui.home.navFacts, tab: ui.home.tabs.facts, icon: 'zap', also: [] as string[] },
   { id: 'games', href: gamesPath(lang), label: xt.nav.games, tab: xt.nav.gamesTab, icon: 'gamepad-2', also: [quizPath(lang), numberPath(lang), `/${lang}/science-jumper/`] },
   { id: 'cats', href: catsPath(lang), label: ui.home.catsAll, tab: ui.home.tabs.cats, icon: 'layout-grid', also: [] },
-  { id: 'charts', href: chartsPath(lang), label: ui.fame.name, tab: ui.home.tabs.charts, icon: 'trophy', also: [] },
+  { id: 'charts', href: chartsPath(lang), label: ui.fame.name, tab: ui.home.tabs.charts, icon: 'trophy', also: REVIEW_YEARS.map((y) => reviewPath(lang, y)) },
   { id: 'me', href: mePath(lang), label: xt.nav.me, tab: xt.nav.meTab, icon: 'flame', also: [youPath(lang), giftsPath(lang)] },
 ].map((n) => ({ ...n, current: section ? section === n.id : n.id === 'facts' ? path === n.href : [n.href, ...n.also].some((h) => path.startsWith(h)) }));
 ---
@@ -169,6 +170,7 @@ const nav = [
           <a href={numberPath(lang)}>{xt.footer.number}</a>
           <a href={`${quizPath(lang)}#wof`}>{ui.home.navQuiz}</a>
           <a href={chartsPath(lang)}>{ui.fame.name}</a>
+          {REVIEW_YEARS.map((y) => <a href={reviewPath(lang, y)}>{fill(rt(lang).nav, { y })}</a>)}
           <a href={catsPath(lang)}>{ui.home.catsAll}</a>
           <a href={jumperPath(lang)}>{ui.game.name}</a>
           <a href={adventPath(lang)}>🎄 {xa.name}</a>
