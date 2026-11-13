@@ -62,7 +62,7 @@ steuerung/           PHP-Teil des Dashboards (steuerung.wtfact.xyz)
 | Weiterleitungen alter Adressen | `astro.config.mjs` (`redirects`) |
 
 **Daten (`src/data/`)**: `holidays.ts` (Feiertagskalender + Farbwelten), `advent.ts` (Türchen, Quiz, Schätzen, Wichtel),
-`halloween.ts` (Kürbis-Verstecke), `gifts.ts` (Geschenkfinder), `quiz.ts` + `quiz-wof.ts` + `quiz-first.ts`
+`halloween.ts` (Kürbis-Verstecke), `gifts.ts` (Geschenkfinder samt Quiz-Personen), `quiz.ts` + `quiz-wof.ts` + `quiz-first.ts`
 (Wahr oder Fake / Was war zuerst, samstags 5 neue), `corrections.ts` (Korrekturen-Seite),
 `fest-art*.ts` (eigene SVG-Grafiken für Feiertage/Kategorien, Regeln oben in `fest-art.ts`).
 
@@ -124,7 +124,7 @@ steuerung/           PHP-Teil des Dashboards (steuerung.wtfact.xyz)
 | Faktseite umbauen | `src/pages/[lang]/[...slug].astro` |
 | Fakten-Duell (Freunde per WhatsApp-Link herausfordern) | `src/components/pages/DuelPage.astro`, `src/scripts/duel.ts`, `src/i18n/duel.ts`, Fragen aus `src/data/quiz-*.ts`, Vorschaubild `duelOgImage` in `src/og.ts` |
 | Quizfragen nachlegen (samstags) | `src/data/quiz-wof.ts`, `quiz-first.ts`, Prüfung `scripts/check-quiz.mjs` |
-| Geschenkideen | `src/data/gifts.ts`, `scripts/check-gifts.mjs` |
+| Geschenkideen, Geschenk-Quiz | `src/data/gifts.ts`, `src/components/pages/GiftsPage.astro`, `src/i18n/extras.ts` (`gifts`), `scripts/check-gifts.mjs` |
 | Dashboard | `src/pages/steuerung/index.astro`, `src/scripts/steuerung.ts`, `steuerung/api.php`, `steuerung/lib/`; README „Dashboard“ |
 | Veröffentlichungszeiten | `SLOT_TIMES` in `src/config.ts` + `steuerung/lib/bootstrap.php` + `.github/workflows/deploy.yml` |
 | Deployment, Upload, Plesk | `.github/workflows/deploy.yml`, `scripts/deploy-plan.mjs`; README „Hosting“ |

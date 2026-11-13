@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const out = await build({ entryPoints: [`${ROOT}src/data/gifts.ts`], bundle: true, write: false, format: 'esm', platform: 'node', logLevel: 'silent' });
-const { GIFTS, OCCASIONS, WHO, INTERESTS } = await import(`data:text/javascript;base64,${Buffer.from(out.outputFiles[0].text).toString('base64')}`);
+const { GIFTS, OCCASIONS, WHO, INTERESTS, PERSONAS, PERSONA } = await import(`data:text/javascript;base64,${Buffer.from(out.outputFiles[0].text).toString('base64')}`);
 
 const MIN = 3;
 const BUDGETS = [1, 2, 3];
@@ -33,6 +33,15 @@ for (const g of GIFTS) {
     }
     if (EMOJI.test(g[lang]?.name ?? '')) errors.push(`${where}: keine Emojis im Namen (${lang}).`);
   }
+}
+
+// Quiz-Personen: jede braucht ein gültiges Alter, Emoji und nur bekannte Anlässe
+for (const p of PERSONAS) {
+  const d = PERSONA[p];
+  if (!d) { errors.push(`src/data/gifts.ts PERSONA: ${p} fehlt.`); continue; }
+  if (!WHO.includes(d.who)) errors.push(`src/data/gifts.ts PERSONA.${p}: unbekanntes Alter „${d.who}“.`);
+  if (!EMOJI.test(d.emoji ?? '')) errors.push(`src/data/gifts.ts PERSONA.${p}: Emoji fehlt.`);
+  if ([d.occasion, ...(d.boost ?? [])].some((o) => o && !OCCASIONS.includes(o))) errors.push(`src/data/gifts.ts PERSONA.${p}: unbekannter Anlass.`);
 }
 
 // Abdeckung: Was der Besucher bei jeder Filterwahl mindestens sieht
