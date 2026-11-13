@@ -15,6 +15,8 @@ name: Hochladen zu IONOS
 #   STEUERUNG_PASSWORD      Passwort für das Dashboard (Benutzer: STEUERUNG_USER, Standard „eric“)
 #   STEUERUNG_GITHUB_TOKEN  Fine-grained Token für das Dashboard (README „Dashboard“)
 #   STEUERUNG_CRON_TOKEN    beliebige lange Zeichenfolge für die geplante Aufgabe in Plesk
+#   NEWSLETTER_TOKEN        beliebige lange Zeichenfolge für die geplante Aufgabe „Newsletter“ in Plesk
+#   NEWSLETTER_SMTP_PASSWORD Passwort des Postfachs, über das der Newsletter geht (leer = mail() des Servers)
 # Optional (Settings > Secrets and variables > Actions > Variables):
 #   DEPLOY_PATH      Webordner, Standard httpdocs
 #   DEPLOY_PORT      Standard 22
@@ -22,6 +24,8 @@ name: Hochladen zu IONOS
 #   STEUERUNG_USER   Benutzername für das Dashboard, Standard eric
 #   STEUERUNG_SLOTS  feste Zeiten, Standard 08:00,12:00,16:00 (wie SLOT_TIMES in src/config.ts)
 #   SITE_URL         Standard https://wtfact.xyz
+#   NEWSLETTER_FROM  Absender des Newsletters, Standard newsletter@wtfact.xyz
+#   NEWSLETTER_SMTP_HOST  Standard smtp.ionos.de; NEWSLETTER_SMTP_USER Standard = NEWSLETTER_FROM
 # Ohne DEPLOY_HOST wird nur gebaut und nichts hochgeladen.
 on:
   push:
@@ -80,6 +84,29 @@ jobs:
                   "github_token" => getenv("S_TOKEN"), "cron_token" => getenv("S_CRON"), "slots" => $slots,
                   "site" => getenv("S_SITE"), "repo" => getenv("S_REPO")];
             file_put_contents("dist-steuerung/lib/config.local.php", "<?php\n// Vom Upload aus den GitHub-Secrets geschrieben. Nicht von Hand ändern.\nreturn " . var_export($c, true) . ";\n");
+          '
+
+      # Newsletter „Fakt der Woche“ (public/api/newsletter.php, README „Newsletter“): Postfach und Token aus den Secrets.
+      # Ohne NEWSLETTER_TOKEN wird nichts geschrieben, dann gilt 'newsletter' => [...] in api/config.local.php.
+      - name: Newsletter einrichten
+        env:
+          N_TOKEN: ${{ secrets.NEWSLETTER_TOKEN }}
+          N_PASSWORD: ${{ secrets.NEWSLETTER_SMTP_PASSWORD }}
+          N_FROM: ${{ vars.NEWSLETTER_FROM || 'newsletter@wtfact.xyz' }}
+          N_HOST: ${{ vars.NEWSLETTER_SMTP_HOST || 'smtp.ionos.de' }}
+          N_USER: ${{ vars.NEWSLETTER_SMTP_USER }}
+          N_SITE: ${{ vars.SITE_URL || 'https://wtfact.xyz' }}
+        run: |
+          if [ -z "$N_TOKEN" ]; then
+            echo "::notice::NEWSLETTER_TOKEN fehlt, Newsletter ohne Einstellungen hochgeladen. Einrichtung: README.md, Abschnitt Newsletter."
+            exit 0
+          fi
+          php -r '
+            $pw = getenv("N_PASSWORD");
+            $c = ["token" => getenv("N_TOKEN"), "from" => getenv("N_FROM"), "site" => getenv("N_SITE"),
+                  "smtp_host" => $pw === "" ? "" : getenv("N_HOST"), "smtp_user" => getenv("N_USER") ?: getenv("N_FROM"),
+                  "smtp_password" => $pw];
+            file_put_contents("dist/api/newsletter.config.php", "<?php\n// Vom Upload aus den GitHub-Secrets geschrieben. Nicht von Hand ändern.\nreturn " . var_export($c, true) . ";\n");
           '
 
       - name: Hochladen

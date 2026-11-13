@@ -20,6 +20,7 @@ import { ht } from '../i18n/halloween';
 import PumpkinLights from '../components/halloween/PumpkinLights.astro';
 import PumpkinStem from '../components/halloween/PumpkinStem.astro';
 import { at, adventPath } from '../i18n/advent';
+import { nl, newsletterPath } from '../i18n/newsletter';
 
 interface Props {
   lang: Lang;
@@ -60,6 +61,7 @@ const path = Astro.url.pathname;
 // Seit 2026-10-21 (Wunsch von Eric): „Spiele“ statt „Quiz“ (Tageszahl, Quiz, Science Jumper) und „Ich“ statt
 // „Science Jumper“ (Serie, Sammlung, Du in Zahlen, Geschenkfinder). `also` = weitere Seiten, die zum Punkt gehören.
 const xt = x(lang);
+const xn = nl(lang);
 const nav = [
   { id: 'facts', href: `/${lang}/`, label: ui.home.navFacts, tab: ui.home.tabs.facts, icon: 'zap', also: [] as string[] },
   { id: 'games', href: gamesPath(lang), label: xt.nav.games, tab: xt.nav.gamesTab, icon: 'gamepad-2', also: [quizPath(lang), numberPath(lang), `/${lang}/science-jumper/`] },
@@ -173,6 +175,7 @@ const nav = [
           <a href={jumperPath(lang)}>{ui.game.name}</a>
           <a href={adventPath(lang)}>🎄 {xa.name}</a>
           <a href={giftsPath(lang)}>{xt.footer.gifts}</a>
+          <a href={newsletterPath(lang)}>✉️ {xn.name}</a>
           <a href={youPath(lang)}>{xt.footer.you}</a>
           <a href={`/${lang}/about/`}>{ui.about}</a>
           <a href={`/${lang}/korrekturen/`}>{ui.corrections}</a>

@@ -1,0 +1,64 @@
+---
+// Anmeldekasten für den Newsletter „Fakt der Woche“ (Wunsch von Eric, 2026-11-12). Steht als lime Abschnitt auf
+// jeder Faktseite und auf /<lang>/newsletter/. Das Formular schickt src/scripts/newsletter.ts an
+// public/api/newsletter.php; die Anmeldung gilt erst nach Klick auf den Link in der Bestätigungsmail (Double-Opt-in).
+import type { Lang } from '../config';
+import { nl } from '../i18n/newsletter';
+interface Props { lang: Lang; section?: boolean }
+const { lang, section = true } = Astro.props;
+const n = nl(lang);
+// Fest statt zufällig, sonst ändert jeder Build alle Faktseiten und der Upload überträgt sie neu. Ein Kasten pro Seite.
+const id = 'nl-mail';
+const Tag = section ? 'section' : 'div';
+---
+<Tag class:list={['nlbox', section && 'sec sec--lime']} data-edge={section ? '' : undefined} id={section ? 'newsletter' : undefined}>
+  <div class:list={[section && 'wrap', 'nl-in']}>
+    <div class="nl-copy">
+      <p class="nl-kicker">✉️ {n.kicker}</p>
+      <h2>{n.title}</h2>
+      <p>{n.text}</p>
+    </div>
+    <form class="nl-form" data-nl-form data-lang={lang} novalidate>
+      <label class="sr-only" for={id}>{n.label}</label>
+      <div class="nl-row">
+        <input id={id} class="nl-input" type="email" name="email" autocomplete="email" inputmode="email" required placeholder={n.placeholder} />
+        <button class="btn btn--pink" type="submit">{n.submit}</button>
+      </div>
+      <!-- Falle für Bots: unsichtbar, Menschen lassen es leer -->
+      <div class="nl-trap" aria-hidden="true"><input type="text" name="website" tabindex="-1" autocomplete="off" /></div>
+      <p class="nl-consent">{n.consent} <a href={`/${lang}/datenschutz/#newsletter`}>{n.privacy}</a>.</p>
+      <p class="nl-msg" data-nl-msg aria-live="polite" hidden></p>
+      <script type="application/json" data-nl-text set:html={JSON.stringify({ sending: n.sending, sent: n.sent, errEmail: n.errEmail, errMany: n.errMany, errOff: n.errOff, errFail: n.errFail })} />
+    </form>
+  </div>
+</Tag>
+
+<script>
+  import { bindSignup } from '../scripts/newsletter';
+  document.querySelectorAll<HTMLFormElement>('[data-nl-form]').forEach(bindSignup);
+</script>
+
+<style>
+  .nl-in { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-8); align-items: center; }
+  .nl-kicker { margin: 0 0 var(--space-2); font-family: var(--font-display); font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; font-size: var(--fs-sm); }
+  .nl-copy h2 { margin: 0 0 var(--space-3); font-family: var(--font-headline); font-size: var(--fs-display-sm); line-height: 1.05; }
+  .nl-copy p:last-child { margin: 0; font-size: var(--fs-lg); max-width: var(--measure); }
+  .nl-form { display: grid; gap: var(--space-3); }
+  .nl-row { display: flex; gap: var(--space-3); flex-wrap: wrap; }
+  .nl-input {
+    flex: 1 1 14rem; min-width: 0; padding: var(--space-3) var(--space-4); font: inherit; font-size: var(--fs-lg); font-weight: 700;
+    border: var(--bw-strong) solid var(--on-accent); border-radius: var(--radius-md); background: var(--surface); color: var(--ink);
+    box-shadow: var(--shadow-accent-sm);
+  }
+  .nl-row .btn { border-color: var(--on-accent); }
+  .nl-trap { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+  .nl-consent { margin: 0; font-size: var(--fs-xs); line-height: 1.5; }
+  .nl-consent a { color: inherit; font-weight: 700; }
+  .nl-msg { margin: 0; padding: var(--space-3) var(--space-4); border: var(--bw-strong) solid var(--on-accent); border-radius: var(--radius-md); background: var(--surface); color: var(--ink); font-weight: 700; }
+  .nl-msg[data-state='ok'] { background: var(--yellow); color: var(--on-accent); }
+  .nl-msg[data-state='err'] { background: var(--surface); color: var(--pink-text); }
+  /* Ohne Abschnitt (auf der Newsletter-Seite) liegt der Kasten auf Papier: Ränder in Tinte. */
+  div.nlbox .nl-input, div.nlbox .nl-row .btn { border-color: var(--line); }
+  div.nlbox .nl-in { grid-template-columns: minmax(0, 1fr); }
+  @media (max-width: 860px) { .nl-in { grid-template-columns: minmax(0, 1fr); gap: var(--space-5); } }
+</style>

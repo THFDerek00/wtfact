@@ -2,6 +2,7 @@
 // Faktseite im Design „E“ (Wunsch von Eric, 2026-10-10): Plakat mit großer Zahl, Band mit Slogan, Schätzfrage,
 // Text auf Papier mit gelbem Streifen und daneben Daumen plus zwei weitere Fakten, Werbung über die ganze Breite,
 // Beweise auf der Nacht, WTF-Barometer (nur hier) und seit 2026-10-21 der Kaninchenbau (RabbitHole.astro) statt „Noch ein WTF zum Schluss“.
+// Davor seit 2026-11-12 die Anmeldung zum Newsletter „Fakt der Woche“ (NewsletterSignup.astro, lime).
 import { render } from 'astro:content';
 import Base from '../../layouts/Base.astro';
 import ProductBox from '../../components/ProductBox.astro';
@@ -13,6 +14,7 @@ import Icon from '../../components/Icon.astro';
 import FestDeco from '../../components/FestDeco.astro';
 import FestArt from '../../components/FestArt.astro';
 import RabbitHole from '../../components/RabbitHole.astro';
+import NewsletterSignup from '../../components/NewsletterSignup.astro';
 import Wichtel from '../../components/xmas/Wichtel.astro';
 import Pumpkin from '../../components/halloween/Pumpkin.astro';
 import { ht } from '../../i18n/halloween';
@@ -165,6 +167,8 @@ const tapeText = Array(Math.max(5, Math.ceil(400 / (tapeWord.length + 3)))).fill
       <p class="b-avg" data-avg-out aria-live="polite"></p>
     </div>
   </section>
+
+  <NewsletterSignup lang={lang} />
 
   <RabbitHole lang={lang} post={post} others={others} />
 </Base>

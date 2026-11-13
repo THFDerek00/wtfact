@@ -6,4 +6,12 @@ return [
     'dsn' => 'mysql:host=localhost;dbname=wtfact;charset=utf8mb4',
     'user' => 'wtfact',
     'password' => '',
+    // Newsletter „Fakt der Woche“ von Hand einstellen, falls nicht über die GitHub-Secrets (README „Newsletter“).
+    // Alle Schlüssel und Standardwerte: nl_cfg() in newsletter.php.
+    // 'newsletter' => [
+    //     'from' => 'newsletter@wtfact.xyz',
+    //     'smtp_host' => 'smtp.ionos.de',
+    //     'smtp_password' => '',
+    //     'token' => '',
+    // ],
 ];
