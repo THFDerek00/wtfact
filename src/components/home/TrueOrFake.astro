@@ -8,6 +8,7 @@ import { WOF, liveItems } from '../../data/quiz';
 import { berlinDay, addDays } from '../../week';
 import Icon from '../Icon.astro';
 import FestDeco from '../FestDeco.astro';
+import { dt, duelPath } from '../../i18n/duel';
 interface Props { lang: Lang }
 const { lang } = Astro.props;
 const ui = t(lang);
@@ -58,6 +59,7 @@ const texts = {
           <div class="fin" data-fin hidden>
             <p class="fin-text" data-fin-text></p>
             <button class="btn" type="button" data-again><Icon name="rotate-ccw" /> {q.again}</button>
+            <a class="btn btn--lime" href={duelPath(lang)}><Icon name="swords" /> {dt(lang).teaserTitle}</a>
           </div>
           <div class="dots" aria-hidden="true" data-dots></div>
         </div>

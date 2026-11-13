@@ -1,0 +1,477 @@
+---
+// Fakten-Duell (Wunsch von Eric, 2026-11-12): /de/duell/ und /en/duel/. Man spielt 7 Quizfragen (4 × Wahr oder Fake,
+// 3 × Was war zuerst, Fragen aus src/data/quiz.ts) und schickt den Link per WhatsApp an Freunde. Die bekommen dieselben
+// Fragen, danach vergleicht die Seite Frage für Frage. Alles steht im Link, ein Server ist nicht nötig (src/scripts/duel.ts).
+// Drei Ansichten: neues Duell, Herausforderung annehmen (?d=…&a=…&n=…) und Ergebnis (zusätzlich &b=…&m=…).
+import Base from '../../layouts/Base.astro';
+import FestDeco from '../FestDeco.astro';
+import Icon from '../Icon.astro';
+import type { Lang } from '../../config';
+import { t } from '../../i18n/ui';
+import { gamesPath } from '../../i18n/extras';
+import { dt, duelPath } from '../../i18n/duel';
+import { WOF, FIRST, liveItems } from '../../data/quiz';
+import { berlinDay, addDays } from '../../week';
+import { categoryIcon } from '../../lib';
+import { yearText } from '../../scripts/quiz';
+import type { DuelQ } from '../../scripts/duel';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const d = dt(lang);
+const q = t(lang).quiz;
+const other: Lang = lang === 'de' ? 'en' : 'de';
+// Bis zu 6 Tage im Voraus mitliefern, freigeschaltet wird im Browser (wie beim Quiz). Für Herausforderungen zählen alle.
+const until = addDays(berlinDay(), 6);
+const yr = (y: number, approx?: boolean) => yearText(y, approx, q, lang === 'de' ? 'de-DE' : 'en-US');
+const pool: DuelQ[] = [
+  ...liveItems(WOF, until).map((x): DuelQ => ({ kind: 'wof', id: x.id, from: x.from, answer: x.answer, q: x[lang].q, why: x[lang].why, src: x.sources[0] })),
+  ...liveItems(FIRST, until).map((x): DuelQ => ({
+    kind: 'first', id: x.id, from: x.from, why: x[lang].why, src: x.sources[0], correct: x.a.year < x.b.year ? 0 : 1,
+    a: { label: x.a[lang], year: yr(x.a.year, x.a.approx), icon: categoryIcon(x.a.cat), cat: x.a.cat },
+    b: { label: x.b[lang], year: yr(x.b.year, x.b.approx), icon: categoryIcon(x.b.cat), cat: x.b.cat },
+  })),
+];
+---
+<Base lang={lang} title={d.title} description={d.description} altUrl={duelPath(other)} image={`/og/duell/${lang}.png`} section="games">
+  <section class="sec fest-sky dhero" data-fest="quiz" data-duel data-pool={JSON.stringify(pool)} data-texts={JSON.stringify(d)}>
+    <FestDeco deco={['question', 'bolt', 'sparkle', 'star', 'question', 'bolt']} size="lg" />
+    <div class="wrap">
+      <span class="pill" data-kicker>{d.kicker}</span>
+      <h1 class="mega word" data-title>{d.name}</h1>
+      <p class="intro" data-intro>{d.intro}</p>
+      <form class="setup" data-setup>
+        <label for="duel-name">{d.nameLabel}</label>
+        <div class="setup-row">
+          <input id="duel-name" name="name" type="text" maxlength="20" autocomplete="nickname" placeholder={d.namePlaceholder} data-name />
+          <button class="btn btn--lime big" type="submit" data-start data-umami-event="duel-start"><Icon name="swords" /> <span data-start-label>{d.start}</span></button>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <section class="sec sec--night dplay" data-edge data-duel-stage>
+    <div class="wrap">
+      <p class="broken" data-broken hidden>{d.broken}</p>
+
+      <div class="card bleed" data-play hidden>
+        <div class="k"><span data-count></span><span class="kind" data-kind></span></div>
+        <p class="stmt" data-q></p>
+        <div class="ans" role="group" aria-label={d.wof} data-wof-ans>
+          <button class="btn btn--pink choice" type="button" data-pick="0" aria-pressed="false"><Icon name="x" /> {d.wofFake}</button>
+          <button class="btn btn--lime choice" type="button" data-pick="1" aria-pressed="false"><Icon name="check" /> {d.wofTrue}</button>
+        </div>
+        <div class="vs" role="group" aria-label={d.first} data-first-ans>
+          {[0, 1].map((i) => (
+            <button class="opt" type="button" data-pick={i} aria-pressed="false">
+              <img data-icon src="" alt="" width="48" height="48" />
+              <span class="o-text"><span class="o-label" data-label></span><span class="o-year" data-year hidden></span></span>
+            </button>
+          ))}
+        </div>
+        <div class="res" data-res hidden aria-live="polite">
+          <p class="verdict"><b data-verdict></b> <span data-why></span></p>
+          <div class="res-row">
+            <a class="src" data-src target="_blank" rel="noopener"><Icon name="badge-check" /> {d.source}</a>
+            <button class="btn" type="button" data-next><span data-next-label>{d.next}</span> <Icon name="chevron-right" /></button>
+          </div>
+        </div>
+        <div class="dots" aria-hidden="true" data-dots></div>
+      </div>
+
+      <div class="card done bleed" data-done hidden>
+        <div class="board" data-board>
+          <div class="side" data-side="a"><span class="who" data-who-a></span><span class="pts" data-pts-a></span></div>
+          <span class="vsb" data-vsb aria-hidden="true">VS</span>
+          <div class="side" data-side="b"><span class="who" data-who-b></span><span class="pts" data-pts-b></span></div>
+        </div>
+        <p class="headline" data-headline></p>
+        <p class="done-text" data-done-text></p>
+        <div class="actions">
+          <a class="btn btn--lime big wa" data-wa target="_blank" rel="noopener" data-umami-event="duel-whatsapp"><Icon name="message-circle" /> <span data-wa-label></span></a>
+          <button class="btn btn--ghost" type="button" data-share data-umami-event="duel-share"><Icon name="share-2" /> <span data-share-label>{d.share}</span></button>
+          <span class="status" role="status" aria-live="polite" data-status></span>
+        </div>
+        <div class="compare" data-compare-box hidden>
+          <h2 class="ch">{d.compare}</h2>
+          <ol class="rows" data-compare></ol>
+        </div>
+        <div class="foot-actions">
+          <button class="btn btn--cyan" type="button" data-rematch><Icon name="rotate-ccw" /> <span data-rematch-label>{d.again}</span></button>
+          <a class="more" href={`${gamesPath(lang)}#wof`}>{d.more} <Icon name="chevron-right" /></a>
+        </div>
+      </div>
+    </div>
+  </section>
+</Base>
+
+<script>
+  import { answer, myAnswers } from '../../scripts/quiz';
+  import { berlinDay } from '../../week';
+  import {
+    readDuel, newRound, duelUrl, whatsappUrl, scoreOf, correctPick, keyOf, fill, cleanName,
+    myName, setMyName, isMine, rememberMine, type Duel, type DuelQ,
+  } from '../../scripts/duel';
+
+  const root = document.querySelector<HTMLElement>('[data-duel]');
+  const stage = document.querySelector<HTMLElement>('[data-duel-stage]');
+  if (root && stage) {
+    const T: Record<string, string> = JSON.parse(root.dataset.texts ?? '{}');
+    const all: DuelQ[] = JSON.parse(root.dataset.pool ?? '[]');
+    const today = berlinDay();
+    const live = all.filter((x) => x.from <= today);
+    const $ = <E extends HTMLElement = HTMLElement>(sel: string) => (root.querySelector<E>(sel) ?? stage.querySelector<E>(sel))!;
+    const base = `${location.origin}${location.pathname}`;
+    const quote = document.documentElement.lang === 'de' ? ['„', '“'] : ['“', '”'];
+    const nameInput = $<HTMLInputElement>('[data-name]');
+    nameInput.value = myName();
+
+    let duel: Duel | null = null; // laufendes oder angezeigtes Duell
+    let mode: 'new' | 'challenge' = 'new';
+    let round: DuelQ[] = [];
+    let picks: number[] = [];
+    let pos = 0;
+
+    const show = (sel: string, on: boolean) => { $(sel).hidden = !on; };
+    const hero = (kicker: string, title: string, intro: string) => {
+      $('[data-kicker]').textContent = kicker;
+      $('[data-title]').textContent = title;
+      $('[data-intro]').textContent = intro;
+    };
+    const setUrl = (url: string | null) => history.replaceState(null, '', url ?? location.pathname);
+    const scrollToStage = () => stage.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+
+    // --- Spielen ---
+    const play = (qs: DuelQ[]) => {
+      round = qs; picks = []; pos = 0;
+      show('[data-setup]', false); show('[data-done]', false); show('[data-broken]', false); show('[data-play]', true);
+      $('[data-dots]').replaceChildren(...round.map(() => document.createElement('i')));
+      ask();
+      scrollToStage();
+    };
+    const ask = () => {
+      const it = round[pos];
+      $('[data-count]').textContent = fill(T.question, { a: pos + 1, n: round.length });
+      $('[data-kind]').textContent = it.kind === 'wof' ? T.wof : T.first;
+      const stmt = $('[data-q]');
+      stmt.hidden = it.kind !== 'wof';
+      if (it.kind === 'wof') stmt.textContent = `${quote[0]}${it.q}${quote[1]}`;
+      show('[data-wof-ans]', it.kind === 'wof');
+      show('[data-first-ans]', it.kind === 'first');
+      if (it.kind === 'first') {
+        stage.querySelectorAll<HTMLButtonElement>('[data-first-ans] .opt').forEach((b, i) => {
+          const s = i === 0 ? it.a : it.b;
+          b.dataset.fest = s.cat;
+          b.querySelector<HTMLImageElement>('[data-icon]')!.src = s.icon;
+          b.querySelector('[data-label]')!.textContent = s.label;
+          const y = b.querySelector<HTMLElement>('[data-year]')!;
+          y.textContent = s.year; y.hidden = true;
+          b.removeAttribute('data-result');
+        });
+      }
+      stage.querySelectorAll<HTMLButtonElement>('[data-pick]').forEach((b) => { b.disabled = false; b.setAttribute('aria-pressed', 'false'); });
+      show('[data-res]', false);
+      stage.querySelectorAll('[data-dots] i').forEach((el, i) => el.toggleAttribute('data-on', i <= pos));
+    };
+    const pick = (p: number) => {
+      const it = round[pos];
+      if (picks.length > pos) return;
+      picks.push(p);
+      const ok = p === correctPick(it);
+      const group = it.kind === 'wof' ? '[data-wof-ans]' : '[data-first-ans]';
+      stage.querySelectorAll<HTMLButtonElement>(`${group} [data-pick]`).forEach((b) => {
+        b.disabled = true;
+        b.setAttribute('aria-pressed', String(b.dataset.pick === String(p)));
+        if (it.kind === 'first') {
+          b.querySelector<HTMLElement>('[data-year]')!.hidden = false;
+          b.dataset.result = Number(b.dataset.pick) === it.correct ? 'win' : 'lose';
+        }
+      });
+      const head = it.kind === 'wof' ? `${it.answer ? T.itsTrue : T.itsFake}. ` : '';
+      const v = $('[data-verdict]');
+      v.textContent = `${head}${ok ? T.right : T.wrong}`;
+      v.toggleAttribute('data-ok', ok);
+      $('[data-why]').textContent = it.why;
+      const src = $<HTMLAnchorElement>('[data-src]');
+      src.hidden = !it.src;
+      if (it.src) { src.href = it.src.url; src.title = it.src.label; }
+      $('[data-next-label]').textContent = pos + 1 < round.length ? T.next : T.finish;
+      show('[data-res]', true);
+      $('[data-next]').focus({ preventScroll: true });
+      // Zählt auch in der Quiz-Auswertung aller Besucher mit
+      void answer(it.kind, it.id, p);
+    };
+    const next = () => {
+      if (pos + 1 < round.length) { pos++; ask(); return; }
+      finish();
+    };
+    const finish = () => {
+      show('[data-play]', false);
+      const me = cleanName(nameInput.value);
+      if (mode === 'challenge' && duel) {
+        duel = { ...duel, b: picks, m: me };
+        setUrl(duelUrl(base, duel));
+        result(duel, true);
+      } else {
+        duel = { qs: round, a: picks, n: me };
+        rememberMine(duel);
+        setUrl(duelUrl(base, duel));
+        own(duel);
+      }
+      scrollToStage();
+    };
+
+    // --- Anzeigen ---
+    const board = (duel: Duel) => {
+      const sa = scoreOf(duel.qs, duel.a);
+      const two = !!duel.b;
+      $('[data-who-a]').textContent = duel.n || T.anon;
+      $('[data-pts-a]').textContent = fill(T.scoreOf, { a: sa, n: duel.qs.length });
+      show('[data-vsb]', two);
+      show('[data-side="b"]', two);
+      if (duel.b) {
+        $('[data-who-b]').textContent = duel.m || T.anon;
+        $('[data-pts-b]').textContent = fill(T.scoreOf, { a: scoreOf(duel.qs, duel.b), n: duel.qs.length });
+      }
+    };
+    const compare = (duel: Duel) => {
+      const rows = duel.qs.map((it, i) => {
+        const li = document.createElement('li');
+        const text = document.createElement('span');
+        text.className = 'r-q';
+        text.textContent = it.kind === 'wof' ? `${it.q} (${it.answer ? T.itsTrue : T.itsFake})` : `${it.a.label} (${it.a.year}) ${T.vs} ${it.b.label} (${it.b.year})`;
+        const marks = [duel.a, duel.b].filter((p): p is number[] => !!p).map((p) => {
+          const m = document.createElement('span');
+          const ok = p[i] === correctPick(it);
+          m.className = 'r-m';
+          m.toggleAttribute('data-ok', ok);
+          m.textContent = ok ? '✓' : '✗';
+          m.setAttribute('aria-label', ok ? T.right : T.wrong);
+          return m;
+        });
+        li.append(text, ...marks);
+        return li;
+      });
+      const headRow = document.createElement('li');
+      headRow.className = 'r-head';
+      const blank = document.createElement('span');
+      headRow.append(blank, ...[duel.n || T.anon, duel.b ? duel.m || T.anon : null].filter((x): x is string => x !== null).map((n) => {
+        const s = document.createElement('span');
+        s.className = 'r-m r-name';
+        s.textContent = n;
+        return s;
+      }));
+      $('[data-compare]').replaceChildren(headRow, ...rows);
+      $('[data-compare]').toggleAttribute('data-two', !!duel.b);
+      show('[data-compare-box]', true);
+    };
+    const shareSet = (text: string, url: string, waLabel: string) => {
+      const wa = $<HTMLAnchorElement>('[data-wa]');
+      wa.href = whatsappUrl(text, url);
+      $('[data-wa-label]').textContent = waLabel;
+      const btn = $<HTMLButtonElement>('[data-share]');
+      btn.dataset.text = text;
+      btn.dataset.url = url;
+      $('[data-share-label]').textContent = 'share' in navigator ? T.share : T.copy;
+    };
+    /** Eigenes Duell: Punkte und Knöpfe zum Herausfordern */
+    const own = (duel: Duel) => {
+      const sa = scoreOf(duel.qs, duel.a);
+      hero(T.kicker, T.name, T.ownText);
+      board(duel);
+      $('[data-headline]').textContent = `${T.doneTitle} ${fill(T.score, { a: sa, n: duel.qs.length })}`;
+      $('[data-done-text]').textContent = T.doneText;
+      shareSet(fill(T.shareChallenge, { a: sa, n: duel.qs.length }), duelUrl(base, duel), T.whatsapp);
+      compare(duel);
+      $('[data-rematch-label]').textContent = T.again;
+      show('[data-setup]', false);
+      show('[data-done]', true);
+    };
+    /** Beide haben gespielt: Gewinner und Vergleich. `me` = ich war gerade die zweite Person. */
+    const result = (duel: Duel, me: boolean) => {
+      const sa = scoreOf(duel.qs, duel.a);
+      const sb = scoreOf(duel.qs, duel.b!);
+      const na = duel.n || T.anon;
+      const nb = duel.m || T.anon;
+      hero(T.resultKicker, T.name, `${na} ${sa} : ${sb} ${nb}`);
+      board(duel);
+      $('[data-headline]').textContent = sa === sb ? T.draw : me ? (sb > sa ? T.youWin : fill(T.youLose, { name: na })) : fill(T.win, { name: sa > sb ? na : nb });
+      $('[data-done-text]').textContent = '';
+      shareSet(fill(T.shareResult, { name1: na, a: sa, name2: nb, b: sb }), duelUrl(base, duel), T.whatsappResult);
+      compare(duel);
+      $('[data-rematch-label]').textContent = T.rematch;
+      show('[data-setup]', false);
+      show('[data-done]', true);
+    };
+    const fresh = () => {
+      mode = 'new'; duel = null;
+      setUrl(null);
+      hero(T.kicker, T.name, T.intro);
+      $('[data-start-label]').textContent = T.start;
+      show('[data-setup]', true); show('[data-done]', false); show('[data-play]', false);
+    };
+
+    // --- Start je nach Link ---
+    const read = readDuel(new URLSearchParams(location.search), all);
+    if (read === 'broken') {
+      fresh();
+      show('[data-broken]', true);
+    } else if (read && read.b) {
+      duel = read;
+      result(read, false);
+    } else if (read && isMine(read)) {
+      duel = read;
+      own(read);
+    } else if (read) {
+      duel = read; mode = 'challenge';
+      const name = read.n || T.anon;
+      hero(T.challengeKicker, T.name, fill(`${T.challenge} ${T.challengeText}`, { name, a: scoreOf(read.qs, read.a), n: read.qs.length }));
+      $('[data-start-label]').textContent = T.accept;
+      show('[data-setup]', true);
+    }
+
+    $<HTMLFormElement>('[data-setup]').addEventListener('submit', (e) => {
+      e.preventDefault();
+      setMyName(nameInput.value);
+      if (mode === 'challenge' && duel) play(duel.qs);
+      else {
+        const seen = new Set<string>([
+          ...Object.keys(myAnswers('wof')).map((id) => `w_${id}`),
+          ...Object.keys(myAnswers('first')).map((id) => `f_${id}`),
+        ]);
+        play(newRound(live, seen));
+      }
+    });
+    stage.querySelectorAll<HTMLButtonElement>('[data-pick]').forEach((b) => b.addEventListener('click', () => pick(Number(b.dataset.pick))));
+    $('[data-next]').addEventListener('click', next);
+    $('[data-rematch]').addEventListener('click', () => {
+      // Revanche: neue Fragen, die beide noch nicht hatten; der Name bleibt
+      const prev = duel ? new Set(duel.qs.map(keyOf)) : new Set<string>();
+      fresh();
+      root.scrollIntoView({ behavior: 'smooth' });
+      nameInput.focus({ preventScroll: true });
+      if (prev.size) {
+        mode = 'new';
+        play(newRound(live, prev));
+      }
+    });
+    $('[data-share]').addEventListener('click', async () => {
+      const btn = $<HTMLButtonElement>('[data-share]');
+      const text = btn.dataset.text ?? '';
+      const url = btn.dataset.url ?? location.href;
+      if (navigator.share) {
+        try { await navigator.share({ text, url }); } catch { /* abgebrochen */ }
+        return;
+      }
+      try {
+        await navigator.clipboard.writeText(`${text} ${url}`);
+        $('[data-status]').textContent = T.copied;
+        setTimeout(() => ($('[data-status]').textContent = ''), 3000);
+      } catch { /* kein Zugriff */ }
+    });
+  }
+</script>
+
+<style>
+  .dhero { position: relative; padding: var(--space-10) 0 var(--space-12); overflow: clip; }
+  .dhero > .wrap { position: relative; z-index: 1; }
+  .pill { display: inline-block; padding: var(--space-2) var(--space-4); border-radius: var(--radius-pill); background: var(--fest-a); color: var(--on-accent); font-family: var(--font-display); font-weight: 700; font-size: var(--fs-lg); transform: rotate(-3deg); }
+  .word { margin: var(--space-5) calc(-1 * var(--space-2)) 0; font-size: var(--fs-display-2xl); text-transform: uppercase; text-shadow: var(--shift-mega) var(--shift-mega) 0 var(--fest-a); transform: rotate(-2deg); overflow-wrap: anywhere; }
+  .intro { max-width: 52ch; margin: var(--space-10) 0 0; font-size: var(--fs-xl); font-weight: 600; }
+  .intro:empty { display: none; }
+  .setup { display: flex; flex-direction: column; gap: var(--space-3); max-width: 40rem; margin-top: var(--space-9); }
+  .setup[hidden] { display: none; }
+  .setup label { font-weight: 700; }
+  .setup-row { display: flex; flex-wrap: wrap; gap: var(--space-4); }
+  .setup input {
+    flex: 1 1 14rem; min-width: 0; padding: var(--space-4) var(--space-5); font: inherit; font-size: var(--fs-lg); font-weight: 600;
+    background: var(--surface); color: var(--ink); border: var(--bw-strong) solid var(--on-accent); border-radius: var(--radius-md);
+  }
+  .big { padding: var(--space-4) var(--space-6); font-size: var(--fs-lg); }
+
+  .dplay { padding-block: var(--space-12); }
+  .broken { margin: 0 0 var(--space-6); padding: var(--space-4) var(--space-5); border: var(--bw-strong) solid var(--pink); border-radius: var(--radius-md); font-weight: 700; }
+  .card {
+    position: relative; display: flex; flex-direction: column; gap: var(--space-5); max-width: 52rem; margin-inline: auto; padding: var(--space-8);
+    background: var(--surface); color: var(--ink); border: var(--bw-strong) solid var(--on-accent); border-radius: var(--radius-lg); box-shadow: var(--shadow-fest-2xl);
+    --line: var(--ink);
+  }
+  .card[hidden] { display: none; }
+  .done { --headline-fill: var(--pink); }
+  .card[data-play] { margin-top: calc(-1 * var(--space-12) - var(--edge)); transform: rotate(0.4deg); }
+  .k { display: flex; justify-content: space-between; gap: var(--space-4); font-family: var(--font-display); font-weight: 700; font-size: var(--fs-sm); color: var(--muted); }
+  .kind { padding: 0 var(--space-3); border-radius: var(--radius-pill); background: var(--yellow); color: var(--on-accent); }
+  .stmt { margin: 0; font-family: var(--font-display); font-size: var(--fs-display-sm); font-weight: 700; line-height: 1.12; letter-spacing: -0.02em; }
+  .stmt[hidden] { display: none; }
+  .ans { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-4); }
+  .ans[hidden], .vs[hidden] { display: none; }
+  .choice { justify-content: center; padding: var(--space-5); font-size: var(--fs-2xl); border-width: var(--bw-strong); }
+  .choice:disabled, .opt:disabled { cursor: default; transform: none; }
+  .choice:disabled[aria-pressed='false'] { opacity: 0.4; }
+  .choice[aria-pressed='true'] { outline: var(--bw-strong) solid var(--ink); outline-offset: var(--bw-strong); opacity: 1; }
+  .vs { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-4); }
+  .opt {
+    display: flex; align-items: center; gap: var(--space-4); padding: var(--space-5); text-align: left; cursor: pointer; font: inherit;
+    background: var(--fest-sky); background-size: auto, var(--dots-size-md) var(--dots-size-md); color: var(--on-night);
+    border: var(--bw-strong) solid var(--fest-a); border-radius: var(--radius-lg); box-shadow: var(--space-2) var(--space-2) 0 var(--on-accent);
+    transition: transform var(--dur) var(--ease-pop);
+  }
+  .opt:not(:disabled):hover { transform: translate(calc(-1 * var(--space-1)), calc(-1 * var(--space-1))); }
+  .opt img { flex: none; width: var(--space-10); height: auto; filter: invert(1); }
+  .opt[data-result='win'] { outline: var(--bw-accent) solid var(--lime); outline-offset: var(--space-1); }
+  .opt[data-result='lose'] { opacity: 0.7; }
+  .opt[aria-pressed='true'] { box-shadow: var(--space-2) var(--space-2) 0 var(--yellow); }
+  .o-text { display: flex; flex-direction: column; gap: var(--space-1); }
+  .o-label { font-family: var(--font-display); font-size: var(--fs-lg); font-weight: 700; line-height: 1.15; }
+  .o-year { font-family: var(--font-display); font-size: var(--fs-2xl); font-weight: 800; color: var(--fest-a); }
+  .o-year[hidden] { display: none; }
+  .res[hidden] { display: none; }
+  .verdict { margin: 0; font-size: var(--fs-md); }
+  .verdict b { display: inline-block; margin-right: var(--space-2); padding: var(--space-1) var(--space-3); border: var(--bw-sm) solid var(--on-accent); border-radius: var(--radius-sm); background: var(--pink); color: var(--on-accent); font-family: var(--font-display); }
+  .verdict b[data-ok] { background: var(--lime); }
+  .res-row { display: flex; justify-content: space-between; align-items: center; gap: var(--space-4); margin-top: var(--space-4); }
+  .src { display: inline-flex; align-items: center; gap: var(--space-1); font-weight: 700; font-size: var(--fs-sm); }
+  .src[hidden] { visibility: hidden; }
+  .dots { display: flex; gap: var(--space-2); }
+  .dots :global(i) { width: var(--space-3); aspect-ratio: 1; border-radius: var(--radius-pill); border: var(--bw-sm) solid var(--line); }
+  .dots :global(i[data-on]) { background: var(--yellow); }
+
+  .board { display: flex; align-items: center; justify-content: center; gap: var(--space-6); flex-wrap: wrap; }
+  .side { display: flex; flex-direction: column; align-items: center; gap: var(--space-1); min-width: 0; }
+  .side[hidden] { display: none; }
+  .who { max-width: 14ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--font-display); font-weight: 700; font-size: var(--fs-lg); }
+  .pts { font-family: var(--font-display); font-size: var(--fs-display-lg); font-weight: 800; line-height: 1; letter-spacing: -0.04em; }
+  .vsb {
+    display: grid; place-items: center; width: var(--space-12); aspect-ratio: 1; border: var(--bw-strong) solid var(--on-accent); border-radius: var(--radius-pill);
+    background: var(--yellow); color: var(--on-accent); font-family: var(--font-display); font-weight: 800; font-size: var(--fs-xl); transform: rotate(-8deg);
+  }
+  .vsb[hidden] { display: none; }
+  .headline { margin: 0; text-align: center; font-family: var(--font-display); font-size: var(--fs-display-sm); font-weight: 800; }
+  .done-text { margin: 0; text-align: center; font-size: var(--fs-md); }
+  .done-text:empty { display: none; }
+  .actions { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: var(--space-4); }
+  .status { flex-basis: 100%; text-align: center; font-size: var(--fs-sm); color: var(--muted); }
+  .status:empty { display: none; }
+  .compare[hidden] { display: none; }
+  .ch { margin: 0 0 var(--space-3); font-size: var(--fs-xl); }
+  .rows { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
+  .rows :global(li) { display: grid; grid-template-columns: minmax(0, 1fr) var(--space-11); gap: var(--space-3); align-items: center; padding: var(--space-2) 0; border-top: var(--bw-sm) solid var(--line); font-size: var(--fs-sm); }
+  .rows[data-two] :global(li) { grid-template-columns: minmax(0, 1fr) var(--space-11) var(--space-11); }
+  .rows :global(li.r-head) { border-top: 0; padding-bottom: 0; }
+  .rows :global(.r-m) { justify-self: center; font-family: var(--font-display); font-weight: 800; font-size: var(--fs-lg); color: var(--pink-text); }
+  .rows :global(.r-m[data-ok]) { color: var(--ink); }
+  .rows :global(.r-name) { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-xs); color: var(--muted); }
+  .foot-actions { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-4); }
+  .more { display: inline-flex; align-items: center; gap: var(--space-1); font-weight: 700; }
+
+  @media (max-width: 720px) {
+    .card { padding: var(--space-6) var(--space-5); }
+    .card[data-play] { margin-top: 0; transform: none; }
+    .vs { grid-template-columns: minmax(0, 1fr); }
+    .choice { font-size: var(--fs-xl); padding: var(--space-4); }
+    .res-row { flex-direction: column; align-items: stretch; }
+    .intro { margin-top: var(--space-8); font-size: var(--fs-lg); }
+    .board { gap: var(--space-4); }
+    .vsb { width: var(--space-10); font-size: var(--fs-md); }
+    .actions .btn { flex: 1 1 100%; justify-content: center; }
+  }
+</style>

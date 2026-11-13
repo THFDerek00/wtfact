@@ -55,3 +55,26 @@ export async function ogImage(post: Post, lang: Lang) {
 }
 
 export const ogPath = (post: Post) => `/og/${post.id}.png`;
+
+/** Vorschaubild fürs Fakten-Duell (src/pages/og/duell/[lang].png.ts): Logo, „VS“-Plakette und die Frage an den Freund. */
+export async function duelOgImage(lang: Lang) {
+  const de = lang === 'de';
+  const title = de ? 'Fakten-Duell' : 'Fact duel';
+  const sub = de ? 'Du wurdest herausgefordert. Wer weiß mehr?' : 'You have been challenged. Who knows more?';
+  const svg = await satori(
+    h('div', { width: '100%', height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', padding: 64, background: '#1b1240', border: '14px solid #141414', fontFamily: 'Inter', color: '#fffaf0' }, [
+      h('div', { display: 'flex', alignItems: 'center', fontFamily: 'Space Grotesk', fontSize: 52, letterSpacing: -2 }, [
+        h('span', {}, 'WTF'),
+        h('span', { color: '#ff3d7f' }, 'act'),
+        h('span', { marginLeft: 6, padding: '0 12px', borderRadius: 12, background: '#ffd23f', color: '#141414', transform: 'rotate(-6deg)' }, '?!'),
+      ]),
+      h('div', { display: 'flex', alignItems: 'center', gap: 40 }, [
+        h('div', { display: 'flex', fontFamily: 'Space Grotesk', fontSize: 120, lineHeight: 1, letterSpacing: -4, textTransform: 'uppercase' }, title),
+        h('div', { display: 'flex', alignItems: 'center', justifyContent: 'center', width: 150, height: 150, borderRadius: 999, border: '8px solid #141414', background: '#ffd23f', color: '#141414', fontFamily: 'Space Grotesk', fontSize: 64, transform: 'rotate(-8deg)' }, 'VS'),
+      ]),
+      h('div', { display: 'flex', fontSize: 40, color: '#b6f23a' }, sub),
+    ]),
+    { width: 1200, height: 630, fonts },
+  );
+  return new Resvg(svg, { fitTo: { mode: 'width', value: 1200 } }).render().asPng();
+}

@@ -20,6 +20,7 @@ import { ht } from '../i18n/halloween';
 import PumpkinLights from '../components/halloween/PumpkinLights.astro';
 import PumpkinStem from '../components/halloween/PumpkinStem.astro';
 import { at, adventPath } from '../i18n/advent';
+import { dt, duelPath } from '../i18n/duel';
 
 interface Props {
   lang: Lang;
@@ -62,7 +63,7 @@ const path = Astro.url.pathname;
 const xt = x(lang);
 const nav = [
   { id: 'facts', href: `/${lang}/`, label: ui.home.navFacts, tab: ui.home.tabs.facts, icon: 'zap', also: [] as string[] },
-  { id: 'games', href: gamesPath(lang), label: xt.nav.games, tab: xt.nav.gamesTab, icon: 'gamepad-2', also: [quizPath(lang), numberPath(lang), `/${lang}/science-jumper/`] },
+  { id: 'games', href: gamesPath(lang), label: xt.nav.games, tab: xt.nav.gamesTab, icon: 'gamepad-2', also: [quizPath(lang), numberPath(lang), `/${lang}/science-jumper/`, duelPath(lang)] },
   { id: 'cats', href: catsPath(lang), label: ui.home.catsAll, tab: ui.home.tabs.cats, icon: 'layout-grid', also: [] },
   { id: 'charts', href: chartsPath(lang), label: ui.fame.name, tab: ui.home.tabs.charts, icon: 'trophy', also: [] },
   { id: 'me', href: mePath(lang), label: xt.nav.me, tab: xt.nav.meTab, icon: 'flame', also: [youPath(lang), giftsPath(lang)] },
@@ -171,6 +172,7 @@ const nav = [
           <a href={chartsPath(lang)}>{ui.fame.name}</a>
           <a href={catsPath(lang)}>{ui.home.catsAll}</a>
           <a href={jumperPath(lang)}>{ui.game.name}</a>
+          <a href={duelPath(lang)}>{dt(lang).name}</a>
           <a href={adventPath(lang)}>🎄 {xa.name}</a>
           <a href={giftsPath(lang)}>{xt.footer.gifts}</a>
           <a href={youPath(lang)}>{xt.footer.you}</a>
