@@ -20,6 +20,8 @@ import { ht } from '../i18n/halloween';
 import PumpkinLights from '../components/halloween/PumpkinLights.astro';
 import PumpkinStem from '../components/halloween/PumpkinStem.astro';
 import { at, adventPath } from '../i18n/advent';
+import { topicsPath } from '../data/topics';
+import { tt } from '../i18n/topics';
 
 interface Props {
   lang: Lang;
@@ -31,8 +33,12 @@ interface Props {
   section?: 'facts' | 'games' | 'cats' | 'charts' | 'me';
   /** Farbwelt eines Feiertags- oder Grusel-Fakts (src/data/holidays.ts), färbt die ganze Seite um */
   fest?: string;
+  /** Titel im Browser-Tab und bei Google. Sonst steht dort nur „WTFact“. Genutzt von den Themenseiten, die über die Google-Suche gefunden werden sollen. */
+  docTitle?: string;
+  /** Strukturierte Daten für Google (JSON-LD, schema.org) */
+  jsonLd?: object[];
 }
-const { lang, title, description, altUrl, section, fest, image = `/og-default-${Astro.props.lang}.png` } = Astro.props;
+const { lang, title, description, altUrl, section, fest, docTitle, jsonLd = [], image = `/og-default-${Astro.props.lang}.png` } = Astro.props;
 // Am Feiertag selbst (Wunsch von Eric, 2026-10-15) trägt die ganze Seite die Farben und die Deko des Festes.
 // Der Browser nimmt beides am nächsten Tag wieder weg, auch wenn die Seite noch nicht neu gebaut wurde (Skript unten).
 const today = berlinDay();
@@ -91,7 +97,7 @@ const nav = [
         if (n && n <= 24) r.dataset.door = String(n); else delete r.dataset.door;
       } catch {}
     </script>
-    <title>{SITE.name}</title>
+    <title>{docTitle ?? SITE.name}</title>
     <meta name="description" content={desc} />
     <link rel="canonical" href={canonical} />
     <link rel="alternate" hreflang={lang} href={canonical} />
@@ -104,6 +110,7 @@ const nav = [
     <meta name="theme-color" content="#ffd23f" />
     <link rel="sitemap" href="/sitemap-index.xml" />
     <link rel="alternate" type="application/rss+xml" title={SITE.name} href={`/${lang}/rss.xml`} />
+    {jsonLd.map((d) => <script is:inline type="application/ld+json" set:html={JSON.stringify(d)} />)}
     <meta property="og:site_name" content={SITE.name} />
     <meta property="og:title" content={title ?? SITE.name} />
     <meta property="og:description" content={desc} />
@@ -170,6 +177,7 @@ const nav = [
           <a href={`${quizPath(lang)}#wof`}>{ui.home.navQuiz}</a>
           <a href={chartsPath(lang)}>{ui.fame.name}</a>
           <a href={catsPath(lang)}>{ui.home.catsAll}</a>
+          <a href={topicsPath(lang)}>{tt(lang).hubTitle}</a>
           <a href={jumperPath(lang)}>{ui.game.name}</a>
           <a href={adventPath(lang)}>🎄 {xa.name}</a>
           <a href={giftsPath(lang)}>{xt.footer.gifts}</a>

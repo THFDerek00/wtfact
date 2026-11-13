@@ -6,7 +6,9 @@ import CatsGrid from '../../components/home/CatsGrid.astro';
 import FestDeco from '../../components/FestDeco.astro';
 import { LANGS, CATEGORIES, type Lang } from '../../config';
 import { t, catsSlug, catsPath } from '../../i18n/ui';
-import { postsFor } from '../../lib';
+import { postsFor, topicsFor } from '../../lib';
+import { topicPath, topicsPath } from '../../data/topics';
+import { tt } from '../../i18n/topics';
 
 export function getStaticPaths() {
   return LANGS.map((lang) => ({ params: { lang, cats: catsSlug(lang) } }));
@@ -17,6 +19,14 @@ const h = ui.home;
 const other: Lang = lang === 'de' ? 'en' : 'de';
 const posts = await postsFor(lang);
 const n = CATEGORIES.filter((c) => posts.some((p) => p.data.category === c)).length;
+// Seit 2026-11-12: Kacheln führen auf die Themenseite der Kategorie (src/data/topics.ts), wo es eine gibt.
+const topics = await topicsFor(lang);
+const hrefs: Record<string, string> = {};
+for (const c of CATEGORIES) {
+  const tp = topics.find((x) => (x.topic.cats as string[]).includes(c))?.topic;
+  if (tp) hrefs[c] = topicPath(lang, tp);
+}
+const tx = tt(lang);
 ---
 <Base lang={lang} title={h.catsPageTitle} description={h.catsPageIntro} altUrl={catsPath(other)}>
   <section class="sec fest-sky chero" data-fest="fest">
@@ -28,7 +38,10 @@ const n = CATEGORIES.filter((c) => posts.some((p) => p.data.category === c)).len
     </div>
   </section>
   <section class="sec sec--paper list" data-edge>
-    <div class="wrap"><CatsGrid lang={lang} posts={posts} big /></div>
+    <div class="wrap">
+      <CatsGrid lang={lang} posts={posts} big hrefs={hrefs} />
+      <p class="topics"><a class="more-link" href={topicsPath(lang)}>{tx.allTopics}</a></p>
+    </div>
   </section>
 </Base>
 
@@ -38,6 +51,7 @@ const n = CATEGORIES.filter((c) => posts.some((p) => p.data.category === c)).len
   .pill { display: inline-block; padding: var(--space-2) var(--space-4); border-radius: var(--radius-pill); background: var(--fest-a); color: var(--on-accent); font-family: var(--font-display); font-weight: 700; font-size: var(--fs-lg); transform: rotate(-3deg); }
   .word { margin: var(--space-5) calc(-1 * var(--space-4)) 0; font-size: var(--fs-huge); text-transform: uppercase; text-shadow: var(--shift-mega) var(--shift-mega) 0 var(--fest-b); transform: rotate(-2deg); }
   .intro { max-width: 40ch; margin: var(--space-8) 0 0; font-size: var(--fs-xl); font-weight: 600; }
+  .topics { margin: var(--space-10) 0 0; text-align: center; font-family: var(--font-display); font-size: var(--fs-xl); font-weight: 800; }
   .list { padding-block: calc(var(--space-12) + var(--space-4)) calc(var(--space-12) + var(--space-8)); }
   @media (max-width: 760px) {
     .word { font-size: var(--fs-display-2xl); white-space: normal; }

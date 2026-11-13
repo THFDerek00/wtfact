@@ -35,12 +35,12 @@ steuerung/           PHP-Teil des Dashboards (steuerung.wtfact.xyz)
 |---|---|
 | `src/config.ts` | `SITE` (Amazon-Tags, Umami, Cookie-Dienste GA4/Meta/Clarity, Impressum), `CATEGORIES`, `SPECIAL_CATEGORIES`, `SLOT_TIMES`, `FACTS_PER_DAY` |
 | `src/content.config.ts` | lädt die Fakten aus SQLite als Astro-Collection |
-| `src/lib.ts` | Hilfen: Fakten je Sprache, Nummern, Farbwelt eines Fakts, `numberCandidate`/`guessFor` (Tageszahl) |
+| `src/lib.ts` | Hilfen: Fakten je Sprache, Nummern, Farbwelt eines Fakts, `numberCandidate`/`guessFor` (Tageszahl), `topicsFor`/`topicOfCategory` (Themenseiten) |
 | `src/week.ts` | Kalender: „Neu“, Fakt des Tages (`pickFactOfDay`), Montags-Abstimmung, `topTen`. Spiegel in `public/api/week.php` |
 | `src/og.ts` | Vorschaubild 1200×630 beim Teilen (Route `src/pages/og/[lang]/[...slug].png.ts`) |
 | `src/product-art.ts` | Emoji/Bild für Werbe-Kacheln je Produkt |
 | `src/styles/global.css` | **alle Design-Tokens** und globale Styles; Hausschriften in `src/styles/fonts/` (WTFPlakat, WTFTextLocker) |
-| `src/layouts/Base.astro` | Grundlayout: Kopf, Menü, Fuß, Saison-Klassen (`data-season`), Consent, Umami |
+| `src/layouts/Base.astro` | Grundlayout: Kopf, Menü, Fuß, Saison-Klassen (`data-season`), Consent, Umami; `docTitle` (eigener `<title>`) und `jsonLd` für Seiten, die bei Google gefunden werden sollen |
 | `src/layouts/Page.astro` | Textseiten (Über, Impressum, Datenschutz, Korrekturen) |
 
 **Seiten (`src/pages/`)**
@@ -53,6 +53,7 @@ steuerung/           PHP-Teil des Dashboards (steuerung.wtfact.xyz)
 | Kategorien `/de/kategorien/` | `[lang]/[cats].astro` |
 | WTF-Charts | `[lang]/charts.astro` |
 | Adventskalender | `[lang]/advent.astro` → `components/pages/AdventPage.astro` |
+| Themenseiten für Google `/de/fakten/<thema>/`, `/en/facts/<topic>/` und Übersicht `/de/fakten/`, `/en/facts/` | `de/fakten/[topic].astro`, `de/fakten/index.astro` (+ `en/facts/…`) → `components/pages/TopicPage.astro`, `TopicsHub.astro` |
 | Spiele / Ich / Geschenke | `de/spiele.astro`, `de/ich.astro`, `de/geschenke.astro` (+ `en/games`, `en/me`, `en/gifts`) → `components/pages/*` |
 | Gold-Fakt-Seite | `[lang]/science-jumper/[id].astro` |
 | Über, Impressum, Datenschutz, Korrekturen | `[lang]/about.astro`, `impressum.astro`, `datenschutz.astro`, `korrekturen.astro` |
@@ -60,13 +61,13 @@ steuerung/           PHP-Teil des Dashboards (steuerung.wtfact.xyz)
 | Dashboard-Oberfläche | `steuerung/index.astro` |
 | Weiterleitungen alter Adressen | `astro.config.mjs` (`redirects`) |
 
-**Daten (`src/data/`)**: `holidays.ts` (Feiertagskalender + Farbwelten), `advent.ts` (Türchen, Quiz, Schätzen, Wichtel),
+**Daten (`src/data/`)**: `topics.ts` (Themenseiten: Zuordnung der Fakten, SEO-Texte, Amazon-Produkte, Adressen), `holidays.ts` (Feiertagskalender + Farbwelten), `advent.ts` (Türchen, Quiz, Schätzen, Wichtel),
 `halloween.ts` (Kürbis-Verstecke), `gifts.ts` (Geschenkfinder), `quiz.ts` + `quiz-wof.ts` + `quiz-first.ts`
 (Wahr oder Fake / Was war zuerst, samstags 5 neue), `corrections.ts` (Korrekturen-Seite),
 `fest-art*.ts` (eigene SVG-Grafiken für Feiertage/Kategorien, Regeln oben in `fest-art.ts`).
 
 **Texte (`src/i18n/`)**: `ui.ts` (alle UI-Texte DE/EN, Kategorienamen, Slogan, Cookie-Banner), `extras.ts`
-(Spiele, Ich, Serie, Geschenkfinder, Tagesleiste), `advent.ts`, `halloween.ts`.
+(Spiele, Ich, Serie, Geschenkfinder, Tagesleiste), `advent.ts`, `halloween.ts`, `topics.ts` (Themenseiten).
 
 **Browser-Skripte (`src/scripts/`)**: `community.ts` (Daumen, Abstimmung → API), `fame.ts` (WTF-Charts),
 `quiz.ts`, `tageszahl.ts`, `streak.ts` (Serie/Ränge, `markActive()`), `gold.ts`, `jumper.ts` (Science Jumper),
@@ -121,6 +122,7 @@ steuerung/           PHP-Teil des Dashboards (steuerung.wtfact.xyz)
 | UI-Text ändern | `src/i18n/ui.ts` (bzw. `extras.ts`, `advent.ts`, `halloween.ts`) |
 | Startseite umbauen | `src/pages/[lang]/index.astro`, `src/components/home/` |
 | Faktseite umbauen | `src/pages/[lang]/[...slug].astro` |
+| Themenseite anlegen oder ändern (neues Thema, SEO-Text, Produkte, Fakt ein-/ausschließen) | `src/data/topics.ts` (Regeln oben in der Datei), `src/components/pages/TopicPage.astro`, `src/i18n/topics.ts` |
 | Quizfragen nachlegen (samstags) | `src/data/quiz-wof.ts`, `quiz-first.ts`, Prüfung `scripts/check-quiz.mjs` |
 | Geschenkideen | `src/data/gifts.ts`, `scripts/check-gifts.mjs` |
 | Dashboard | `src/pages/steuerung/index.astro`, `src/scripts/steuerung.ts`, `steuerung/api.php`, `steuerung/lib/`; README „Dashboard“ |

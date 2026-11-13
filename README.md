@@ -132,6 +132,19 @@ Seite nach Halloween aus (Design: `docs/design-system.md`, „Gruselwoche“), u
 - **Vorschau:** `?vorschau=2026-10-27` (bzw. `2026-10-31` für die Spuknacht) an eine Adresse hängen.
 - **Nächstes Jahr:** Verstecke in `PUMPKINS` (und Hinweise) auf neue Fakten legen, die Tage gelten jedes Jahr.
 
+## Themenseiten für Google
+
+Sammelseiten wie `/de/fakten/weltall/` und `/en/facts/space/` bündeln alle Fakten zu einem Thema, damit WTFact bei
+Suchen wie „Fakten über das Weltall“ gefunden wird. Übersicht: `/de/fakten/` und `/en/facts/`.
+
+- Themen, Zuordnung, Texte für Google und Amazon-Produkte stehen in `src/data/topics.ts`. Ein Fakt gehört dazu, wenn
+  seine Kategorie im Thema steht oder Titel bzw. Hook auf die Suchwörter des Themas passen (`match`), einzelne Fakten
+  lassen sich mit `exclude`/`include` steuern.
+- Die Seiten entstehen bei jedem Bauen neu: Neue Fakten stehen von selbst mit drauf, die Zahl in Überschrift und Titel
+  zählt mit. Ein Thema bekommt erst ab 6 veröffentlichten Fakten eine Seite (`MIN_TOPIC_FACTS`).
+- Für Google: eigener Seitentitel, Beschreibung, Sprachpartner (hreflang), strukturierte Daten (JSON-LD) und Eintrag in
+  der Sitemap. Verlinkt von der Kategorien-Seite, der Kategorie oben auf jeder Faktseite und im Fuß.
+
 ## Fakten-Datenbank
 
 Alle Inhalte stehen in SQLite:
