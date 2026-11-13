@@ -124,7 +124,9 @@ const texts = { title: s.title, before: s.before, after: s.after, open: s.open, 
   .acts .btn { border-color: var(--on-accent); box-shadow: var(--shadow-night-sm); }
   .go { background: var(--fest-a); color: var(--on-accent); }
   .acts .btn--ghost { background: var(--surface); color: var(--ink); }
-  .tree { display: inline-flex; align-items: center; gap: var(--space-3); color: var(--on-night); font-weight: 700; font-size: var(--fs-sm); line-height: 1.2; max-width: 16ch; }
+  .tree { display: inline-flex; align-items: center; gap: var(--space-3); color: var(--on-night); font-weight: 700; font-size: var(--fs-sm); line-height: 1.2; }
+  /* Breite gilt für den Text allein, sonst bricht er neben dem Baum nach jedem Wort um */
+  .tree > span { max-width: 16ch; }
   .tree :global(.t) { width: var(--space-12); flex: none; }
   @media (max-width: 760px) {
     .x-strip > .wrap { grid-template-columns: minmax(0, 1fr); }
