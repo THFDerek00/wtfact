@@ -221,6 +221,7 @@ Stimmen und Bewertungen speichert die PHP-API in `public/api/` (landet beim Baue
 Ohne erreichbare API (lokal mit `npm run dev`, in der Vorschau) funktioniert alles weiter, wird aber nur im
 jeweiligen Browser gespeichert.
 
+- `public/api/lib.php`: gemeinsame Hilfen (Datenbank, Zähler gegen Mehrfachstimmen), benutzt von `index.php` und `newsletter.php`.
 - `public/api/index.php`: Routen `?r=week`, `?r=history`, `?r=vote`, `?r=rate`, `?r=rating`, `?r=top`. Braucht keine `.htaccess`-Regeln.
 - `public/api/week.php`: Kalender und Gewinner, gleiche Rechnung wie `src/week.ts`. Wer eins ändert, ändert beide.
 - Gespeichert wird in SQLite (`pdo_sqlite`, bei Plesk dabei). Die Datei `community.sqlite` liegt im Ordner
@@ -230,8 +231,39 @@ jeweiligen Browser gespeichert.
   legen und ausfüllen. Der Upload fasst diese Datei nicht an.
 - Die Kennung `voter` ist eine Zufallszahl aus dem Browser. IP-Adressen werden nicht gespeichert. Gegen
   Massenstimmen zählt die API pro Tag und Anschluss mit (höchstens 30 Stimmen und 600 Bewertungen, `LIMITS` in
-  `index.php`), über einen Hash aus IP und einem Zufallswert, der am nächsten Tag samt Zählern gelöscht wird.
+  `lib.php`), über einen Hash aus IP und einem Zufallswert, der am nächsten Tag samt Zählern gelöscht wird.
 - Lokal testen: `npm run build && php -S localhost:8080 -t dist`, dann `http://localhost:8080/api/index.php?r=week`.
+
+## Newsletter „Fakt der Woche“
+
+Jeden Dienstag ab 7 Uhr geht eine Mail an alle bestätigten Abonnenten: der Gewinner der Montags-Abstimmung
+(„Fakt der Woche“, ohne Stimmen der Fakt mit den meisten Daumen) und die vier stärksten weiteren Fakten der Vorwoche,
+jeweils mit Link auf die Faktseite. Amazon-Links stehen bewusst nicht in der Mail (das Partnerprogramm verbietet
+Partnerlinks in E-Mails), die Werbung sieht man auf der Faktseite.
+
+- Anmelden: Kasten unten auf jeder Faktseite (`src/components/NewsletterSignup.astro`) und `/de/newsletter/`.
+  Double-Opt-in: erst der Klick auf den Link in der Bestätigungsmail und dann auf den Knopf auf der Seite meldet an.
+  Unbestätigte Anmeldungen werden nach 7 Tagen gelöscht, Abmelden löscht die Adresse sofort. Jede Mail hat einen
+  Abmeldelink und „One-Click“-Abmeldung für Gmail/Outlook (`List-Unsubscribe`).
+- Server: `public/api/newsletter.php` (Routen, Texte der Mails), `public/api/mailer.php` (SMTP). Abonnenten liegen in
+  derselben Datenbank wie die Bewertungen (Tabellen `nl_subscribers`, `nl_issues`). Die Fakten liest die API aus
+  `newsletter.json` (beim Bauen erzeugt, `src/pages/newsletter.json.ts`).
+
+Einmalig einrichten:
+
+1. **Postfach:** In IONOS ein E-Mail-Postfach `newsletter@wtfact.xyz` anlegen (gehört zum Paket).
+2. **GitHub > Settings > Secrets and variables > Actions > Secrets:** `NEWSLETTER_SMTP_PASSWORD` (Passwort des
+   Postfachs) und `NEWSLETTER_TOKEN` (beliebige lange Zeichenfolge). Optional unter **Variables**:
+   `NEWSLETTER_FROM` (Standard `newsletter@wtfact.xyz`), `NEWSLETTER_SMTP_HOST` (Standard `smtp.ionos.de`).
+   Danach einmal **Actions > Hochladen zu IONOS > Run workflow**.
+3. **Geplante Aufgabe in Plesk** (wie beim Dashboard): *URL abrufen*, alle 5 Minuten,
+   `https://wtfact.xyz/api/newsletter.php?a=cron&token=<NEWSLETTER_TOKEN>`. Sie tut nichts, solange keine Ausgabe
+   fällig ist, und schickt sonst je Aufruf 25 Mails (`batch`), bis alle durch sind.
+4. **Testen:** `https://wtfact.xyz/api/newsletter.php?a=preview&token=<NEWSLETTER_TOKEN>` zeigt die Mail dieser Woche
+   (`&lang=en` für Englisch), `…?a=test&token=<NEWSLETTER_TOKEN>&to=<deine-adresse>` schickt sie dir.
+
+Ohne `NEWSLETTER_TOKEN` ist der Newsletter aus: Das Formular meldet „startet in Kürze“, es geht nichts raus.
+Versandtag, Uhrzeit und Stapelgröße: `nl_cfg()` in `newsletter.php` (`weekday`, `hour`, `batch`).
 
 ## Hosting (IONOS mit Plesk)
 

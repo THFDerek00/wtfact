@@ -17,7 +17,7 @@ selben PR nach. Eine Zeile pro Datei genügt.
 ## Ordner im Repo
 
 ```
-.github/workflows/   build.yml (PR-Build), deploy.yml (Bauen + Upload IONOS), daily-post.yml (Fakt von Hand)
+.github/workflows/   build.yml (PR-Build), deploy.yml (Bauen + Upload IONOS, schreibt Newsletter-Einstellungen), daily-post.yml (Fakt von Hand)
 brand/               Skripte für Logo, Icons, Social-Grafiken; erzeugte Dateien unter brand/social/, brand/export/
 db/                  facts-schema.sql, facts/<key>.sql, gold/<id>.sql
 docs/                styleguide.md (Ton/Regeln Fakten), design-system.md (Tokens/Design), KARTE.md (diese Datei)
@@ -53,10 +53,11 @@ steuerung/           PHP-Teil des Dashboards (steuerung.wtfact.xyz)
 | Kategorien `/de/kategorien/` | `[lang]/[cats].astro` |
 | WTF-Charts | `[lang]/charts.astro` |
 | Adventskalender | `[lang]/advent.astro` → `components/pages/AdventPage.astro` |
+| Newsletter `/de/newsletter/` | `[lang]/newsletter.astro` (Anmelden, Bestätigen, Abmelden) |
 | Spiele / Ich / Geschenke | `de/spiele.astro`, `de/ich.astro`, `de/geschenke.astro` (+ `en/games`, `en/me`, `en/gifts`) → `components/pages/*` |
 | Gold-Fakt-Seite | `[lang]/science-jumper/[id].astro` |
 | Über, Impressum, Datenschutz, Korrekturen | `[lang]/about.astro`, `impressum.astro`, `datenschutz.astro`, `korrekturen.astro` |
-| RSS / JSON | `[lang]/rss.xml.ts`, `facts.json.ts`, `fest.json.ts` (Feiertage/Saisontage fürs Dashboard), `quiz.json.ts` |
+| RSS / JSON | `[lang]/rss.xml.ts`, `facts.json.ts`, `newsletter.json.ts` (Texte der letzten 21 Tage für den Newsletter), `fest.json.ts` (Feiertage/Saisontage fürs Dashboard), `quiz.json.ts` |
 | Dashboard-Oberfläche | `steuerung/index.astro` |
 | Weiterleitungen alter Adressen | `astro.config.mjs` (`redirects`) |
 
@@ -66,11 +67,11 @@ steuerung/           PHP-Teil des Dashboards (steuerung.wtfact.xyz)
 `fest-art*.ts` (eigene SVG-Grafiken für Feiertage/Kategorien, Regeln oben in `fest-art.ts`).
 
 **Texte (`src/i18n/`)**: `ui.ts` (alle UI-Texte DE/EN, Kategorienamen, Slogan, Cookie-Banner), `extras.ts`
-(Spiele, Ich, Serie, Geschenkfinder, Tagesleiste), `advent.ts`, `halloween.ts`.
+(Spiele, Ich, Serie, Geschenkfinder, Tagesleiste), `advent.ts`, `halloween.ts`, `newsletter.ts` (Anmeldung, Newsletter-Seite).
 
 **Browser-Skripte (`src/scripts/`)**: `community.ts` (Daumen, Abstimmung → API), `fame.ts` (WTF-Charts),
 `quiz.ts`, `tageszahl.ts`, `streak.ts` (Serie/Ränge, `markActive()`), `gold.ts`, `jumper.ts` (Science Jumper),
-`advent.ts`, `xmas.ts`, `halloween.ts`, `consent.ts` (Cookie-Einwilligung), `steuerung.ts` + `steuerung-3d.ts` (Dashboard).
+`advent.ts`, `xmas.ts`, `halloween.ts`, `consent.ts` (Cookie-Einwilligung), `newsletter.ts` (Anmeldeformular, Bestätigen/Abmelden), `steuerung.ts` + `steuerung-3d.ts` (Dashboard).
 
 **Komponenten (`src/components/`)**
 
@@ -82,6 +83,7 @@ steuerung/           PHP-Teil des Dashboards (steuerung.wtfact.xyz)
 - Charts: `Vote.astro`, `TopTen.astro`, `QuizCharts.astro`.
 - Spiele `games/`: `NumberGame` (Tageszahl), `Jumper` (Science Jumper), `YouNumbers` (Du in Zahlen); `GoldShelf.astro`.
 - Feiertage/Deko: `FestArt`, `FestDeco`, `FestIcon`, `FestWord`; Saison: `xmas/*`, `halloween/*`.
+- Newsletter: `NewsletterSignup.astro` (lime Anmeldekasten auf jeder Faktseite und auf der Newsletter-Seite).
 - Sonstiges: `CookieConsent.astro`, `NightSky.astro` (Hintergrund), `PageFlow.astro` (Farbfluss), `JumpNav.astro`,
   `LiveCounter.astro`, `FactRoulette.astro`, `Icon.astro` + `icons.ts` (Lucide).
 
@@ -101,7 +103,11 @@ steuerung/           PHP-Teil des Dashboards (steuerung.wtfact.xyz)
 ## Server-Teile (PHP)
 
 - `public/api/index.php`: Routen `week`, `history`, `vote`, `rate`, `rating`, `top`, `answer`, `quiz`; `week.php` =
-  Kalender (gleich wie `src/week.ts`); `config.example.php` für MySQL.
+  Kalender (gleich wie `src/week.ts`); `lib.php` = gemeinsame Hilfen (Datenbank, `out()`, `allowed()`, Bewertungen);
+  `config.example.php` für MySQL.
+- `public/api/newsletter.php`: Newsletter „Fakt der Woche“ (`subscribe`, `confirm`, `unsubscribe`, `cron`, `preview`,
+  `test`, Texte und Aufbau der Mails); `mailer.php` = SMTP-Versand. Einstellungen: `newsletter.config.php` (vom Upload aus
+  den Secrets) oder `config.local.php`.
 - `steuerung/api.php` (JSON-API), `steuerung/lib/`: `bootstrap.php` (Einstellungen, Slots), `auth.php` (Login),
   `facts.php` (Fakten aus GitHub lesen, `date`/`draft`/`slot` committen), `github.php` (GitHub-API), `ratings.php`.
 
@@ -126,6 +132,7 @@ steuerung/           PHP-Teil des Dashboards (steuerung.wtfact.xyz)
 | Dashboard | `src/pages/steuerung/index.astro`, `src/scripts/steuerung.ts`, `steuerung/api.php`, `steuerung/lib/`; README „Dashboard“ |
 | Veröffentlichungszeiten | `SLOT_TIMES` in `src/config.ts` + `steuerung/lib/bootstrap.php` + `.github/workflows/deploy.yml` |
 | Deployment, Upload, Plesk | `.github/workflows/deploy.yml`, `scripts/deploy-plan.mjs`; README „Hosting“ |
+| Newsletter „Fakt der Woche“ | `public/api/newsletter.php`, `mailer.php`, `src/pages/newsletter.json.ts`, `src/components/NewsletterSignup.astro`, `src/scripts/newsletter.ts`, `src/i18n/newsletter.ts`; README „Newsletter“ |
 | Daumen, Abstimmung, Charts | `public/api/index.php`, `week.php`, `src/week.ts`, `src/scripts/community.ts`, `fame.ts` |
 | Impressum, Domain | `src/config.ts` (`owner`), `astro.config.mjs` (`site`) |
 | Logo, Icons, Social-Grafiken | `brand/README.md`, `brand/build-*.mjs`, `brand/brand-lib.mjs` |

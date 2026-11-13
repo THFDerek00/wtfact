@@ -1,0 +1,43 @@
+---
+// Seite des Newsletters „Fakt der Woche“ (Wunsch von Eric, 2026-11-12): Anmeldung, und Ziel der Links aus den Mails
+// (?confirm=<schlüssel> zum Bestätigen, ?unsubscribe=<schlüssel> zum Abmelden). Ablauf: src/scripts/newsletter.ts.
+import Page from '../../layouts/Page.astro';
+import NewsletterSignup from '../../components/NewsletterSignup.astro';
+import { LANGS, type Lang } from '../../config';
+import { nl } from '../../i18n/newsletter';
+export function getStaticPaths() { return LANGS.map((lang) => ({ params: { lang } })); }
+const lang = Astro.params.lang as Lang;
+const n = nl(lang);
+---
+<Page lang={lang} title={n.pageTitle}>
+  <div data-nl-page>
+    <div class="nl-panel" data-nl-panel="confirm" data-ok={n.confirmed} data-bad={n.confirmBad} data-fail={n.errFail} hidden>
+      <h2>{n.confirmTitle}</h2>
+      <p>{n.confirmText}</p>
+      <button class="btn" type="button" data-nl-go>{n.confirmButton}</button>
+      <p class="nl-out" data-nl-out aria-live="polite" hidden></p>
+    </div>
+    <div class="nl-panel" data-nl-panel="unsubscribe" data-ok={n.unsubbed} data-fail={n.errFail} hidden>
+      <h2>{n.unsubTitle}</h2>
+      <p>{n.unsubText}</p>
+      <button class="btn btn--ghost" type="button" data-nl-go>{n.unsubButton}</button>
+      <p class="nl-out" data-nl-out aria-live="polite" hidden></p>
+    </div>
+  </div>
+  <NewsletterSignup lang={lang} section={false} />
+  <h2>{n.what}</h2>
+  <ul>{n.whatList.map((w) => <li>{w}</li>)}</ul>
+</Page>
+
+<script>
+  import { bindPage } from '../../scripts/newsletter';
+  const root = document.querySelector<HTMLElement>('[data-nl-page]');
+  if (root) bindPage(root);
+</script>
+
+<style>
+  .nl-panel { margin-bottom: var(--space-8); padding: var(--space-6); border: var(--bw-strong) solid var(--line); border-radius: var(--radius-md); background: var(--surface); box-shadow: var(--shadow-md); }
+  .nl-panel h2 { margin-top: 0; }
+  .nl-out { margin: var(--space-4) 0 0; font-weight: 700; }
+  .nl-out[data-state='err'] { color: var(--pink-text); }
+</style>
