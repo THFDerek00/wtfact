@@ -1,0 +1,337 @@
+---
+// Jahresrückblick (Wunsch von Eric, 2026-11-12): die beliebtesten Fakten eines Jahres als Rangliste, für die Seite
+// und zum Teilen auf Social Media. Top 3 als Treppchen, Platz 4–25, Nummer 1 jeder Kategorie, alle Fakten der Woche.
+// Zahlen: GET /api/index.php?r=year&y=<Jahr> (public/api/index.php), ohne Server rankFacts() aus src/week.ts über
+// die eigenen Bewertungen. Seiten: src/pages/de/rueckblick-2026.astro, src/pages/en/year-in-review-2026.astro.
+import Base from '../../layouts/Base.astro';
+import Icon from '../Icon.astro';
+import FestDeco from '../FestDeco.astro';
+import ShareBar from '../ShareBar.astro';
+import { CATEGORIES, type Lang } from '../../config';
+import { t, chartsPath } from '../../i18n/ui';
+import { giftsPath } from '../../i18n/extras';
+import { rt, fill, reviewPath } from '../../i18n/review';
+import { postsFor, factInfo, categoryIcon } from '../../lib';
+import { berlinDay } from '../../week';
+interface Props { lang: Lang; year: number }
+const { lang, year } = Astro.props;
+const r = rt(lang);
+const ui = t(lang);
+const other: Lang = lang === 'de' ? 'en' : 'de';
+const facts = (await postsFor(lang)).map(factInfo).filter((f) => f.date.startsWith(`${year}-`));
+const catsUsed = new Set(facts.map((f) => f.cat)).size;
+const title = fill(r.title, { y: year });
+const today = berlinDay();
+const done = today > `${year}-12-31`;
+const dateFmt = new Intl.DateTimeFormat(lang === 'de' ? 'de-DE' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+const texts = {
+  live: r.live, place: r.podium.place, read: r.podium.read, of: r.weeks.of, votes: r.weeks.votes, vote: r.weeks.vote,
+  up: r.up, down: r.down, cats: Object.fromEntries(CATEGORIES.map((c) => [c, ui.categories[c]])),
+};
+---
+<Base lang={lang} title={title} description={fill(r.description, { y: year })} altUrl={reviewPath(other, year)} section="charts">
+  <div data-review data-year={year} data-lang={lang} data-done={done ? '1' : undefined}
+    data-facts={JSON.stringify(facts.map(({ key, date, cat, emoji, title, hook, url }) => ({ key, date, cat, emoji, title, hook, url })))}
+    data-texts={JSON.stringify(texts)}>
+    <section class="sec fest-sky hero" data-fest="fest">
+      <FestDeco deco={['trophy', 'crown', 'star', 'sparkle']} />
+      <div class="wrap">
+        <p class="kicker"><span class="sticker"><Icon name="trophy" /> {r.name} {year}</span></p>
+        <h1>{title}</h1>
+        <p class="intro">{r.intro}</p>
+        <dl class="stats" aria-label={r.stats.label}>
+          <div class="stat"><dt>{r.stats.facts}</dt><dd data-stat="facts">{facts.length}</dd></div>
+          <div class="stat"><dt>{r.stats.likes}</dt><dd data-stat="likes">–</dd></div>
+          <div class="stat"><dt>{r.stats.cats}</dt><dd>{catsUsed}</dd></div>
+        </dl>
+        <p class="status" data-status>{done ? fill(r.final, { y: year }) : fill(r.live, { d: dateFmt.format(new Date(`${today}T00:00:00Z`)) })}</p>
+      </div>
+    </section>
+
+    <section class="wrap block">
+      <h2>{r.podium.title}</h2>
+      <p class="lead">{r.podium.intro}</p>
+      <ol class="podium" aria-label={r.podium.title} data-podium></ol>
+      <p class="note" data-empty hidden>{r.empty}</p>
+      <p class="note" data-local hidden>{r.local}</p>
+    </section>
+
+    <section class="wrap block" data-rest-box hidden>
+      <h2>{r.rest.title}</h2>
+      <ol class="list" start="4" aria-label={r.rest.label} data-rest></ol>
+    </section>
+
+    <section class="wrap block">
+      <h2>{r.cats.title}</h2>
+      <p class="lead">{r.cats.intro}</p>
+      <ul class="cats" aria-label={r.cats.label} data-cats>
+        {CATEGORIES.map((c) => (
+          <li data-cat={c} hidden>
+            <a class="card cat fest-sky" data-fest={c === 'horror' ? 'grusel' : c === 'holiday' ? 'fest' : c} href="#">
+              <span class="cat-head">
+                <span class:list={['cat-icon', `cat-${c}`]}><img src={categoryIcon(c)} alt="" width="24" height="24" /></span>
+                <span class="cat-name">{ui.categories[c]}</span>
+              </span>
+              <span class="cat-title" data-title></span>
+              <span class="score" data-score></span>
+            </a>
+          </li>
+        ))}
+      </ul>
+      <p class="note" data-cats-empty hidden>{r.cats.empty}</p>
+    </section>
+
+    <section class="wrap block">
+      <h2>{r.weeks.title}</h2>
+      <p class="lead">{r.weeks.intro}</p>
+      <ol class="weeks" aria-label={r.weeks.label} data-weeks></ol>
+      <p class="note" data-weeks-empty hidden>{r.weeks.empty}</p>
+    </section>
+
+    <section class="wrap block">
+      <div class="card fest-sky share" data-fest="fest">
+        <FestDeco deco={['star', 'sparkle', 'question', 'bolt']} size="lg" />
+        <div class="share-text">
+          <h2>{r.share.title}</h2>
+          <p>{r.share.text}</p>
+        </div>
+        <div class="share-row">
+          <ShareBar lang={lang} title={title} />
+          <a class="btn" href={chartsPath(lang)}><Icon name="trophy" /> {r.share.charts}</a>
+          <a class="btn btn--go" href={giftsPath(lang)}><Icon name="shopping-cart" /> {r.share.gifts}</a>
+        </div>
+      </div>
+    </section>
+  </div>
+</Base>
+
+<script>
+  import { yearReview, myRatings, myVote, type YearReview, type TopEntry } from '../../scripts/community';
+  import { rankFacts, berlinDay, pastPolls } from '../../week';
+
+  type Info = { key: string; date: string; cat: string; emoji: string; title: string; hook: string; url: string };
+  type Texts = { live: string; place: string; read: string; of: string; votes: string; vote: string; up: string; down: string; cats: Record<string, string> };
+  const root = document.querySelector<HTMLElement>('[data-review]');
+  if (root) {
+    const year = Number(root.dataset.year);
+    const lang = root.dataset.lang!;
+    const tx: Texts = JSON.parse(root.dataset.texts!);
+    const today = berlinDay();
+    const facts: Info[] = (JSON.parse(root.dataset.facts ?? '[]') as Info[]).filter((f) => f.date <= today);
+    const byKey = new Map(facts.map((f) => [f.key, f]));
+    const fill = (s: string, v: Record<string, string | number>) => s.replace(/\{(\w)\}/g, (m, k) => (k in v ? String(v[k]) : m));
+    const fmt = new Intl.DateTimeFormat(lang === 'de' ? 'de-DE' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+    const dateText = (d: string) => fmt.format(new Date(`${d}T00:00:00Z`));
+    const theme = (c: string) => (c === 'horror' ? 'grusel' : c === 'holiday' ? 'fest' : c);
+    const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls: string, text?: string) => {
+      const e = document.createElement(tag);
+      e.className = cls;
+      if (text !== undefined) e.textContent = text;
+      return e;
+    };
+    const score = (e: TopEntry) => {
+      const s = el('span', 'score', `👍 ${e.like} · 👎 ${e.meh}`);
+      s.setAttribute('aria-label', `${tx.up}: ${e.like}, ${tx.down}: ${e.meh}`);
+      return s;
+    };
+
+    // Nicht neu gebaut seit dem Bau der Seite: Datum im Zwischenstand vom Browser.
+    const status = root.querySelector<HTMLElement>('[data-status]')!;
+    if (!root.dataset.done && today <= `${year}-12-31`) status.textContent = fill(tx.live, { d: dateText(today) });
+
+    const show = (data: Pick<YearReview, 'top' | 'cats' | 'weeks'> & { likes: number | null }, local: boolean) => {
+      const top = data.top.filter((e) => byKey.has(e.key));
+      root.querySelector<HTMLElement>('[data-empty]')!.hidden = top.length > 0;
+      root.querySelector<HTMLElement>('[data-local]')!.hidden = !local || top.length === 0;
+      if (data.likes !== null) root.querySelector<HTMLElement>('[data-stat="likes"]')!.textContent = data.likes.toLocaleString(lang);
+
+      root.querySelector('[data-podium]')!.replaceChildren(
+        ...top.slice(0, 3).map((e, i) => {
+          const f = byKey.get(e.key)!;
+          const li = el('li', `step step-${i + 1}`);
+          const a = el('a', 'card big fest-sky');
+          a.href = f.url;
+          a.dataset.fest = theme(f.cat);
+          const art = el('span', 'big-art');
+          art.append(el('span', 'big-emoji', f.emoji), el('span', 'medal', String(i + 1)));
+          art.firstElementChild!.setAttribute('aria-hidden', 'true');
+          const body = el('span', 'big-body');
+          body.append(el('span', 'chip', fill(tx.place, { n: i + 1 })), el('span', 'big-title', f.title), el('span', 'big-hook', f.hook), score(e), el('span', 'more', `${tx.read} →`));
+          a.append(art, body);
+          li.append(a);
+          return li;
+        }),
+      );
+
+      const rest = top.slice(3, 25);
+      root.querySelector<HTMLElement>('[data-rest-box]')!.hidden = rest.length === 0;
+      root.querySelector('[data-rest]')!.replaceChildren(
+        ...rest.map((e, i) => {
+          const f = byKey.get(e.key)!;
+          const li = el('li', '');
+          const a = el('a', 'card row');
+          a.href = f.url;
+          const emoji = el('span', `emoji cat-${f.cat}`, f.emoji);
+          emoji.setAttribute('aria-hidden', 'true');
+          a.append(el('span', 'no', String(i + 4)), emoji, el('span', 'title', f.title), score(e));
+          li.append(a);
+          return li;
+        }),
+      );
+
+      let catCount = 0;
+      root.querySelectorAll<HTMLElement>('[data-cats] li').forEach((li) => {
+        const e = data.cats[li.dataset.cat!];
+        const f = e && byKey.get(e.key);
+        li.hidden = !f;
+        if (!f) return;
+        catCount++;
+        li.querySelector('a')!.href = f.url;
+        li.querySelector('[data-title]')!.textContent = f.title;
+        const sc = li.querySelector<HTMLElement>('[data-score]')!;
+        sc.textContent = `👍 ${e.like} · 👎 ${e.meh}`;
+        sc.setAttribute('aria-label', `${tx.up}: ${e.like}, ${tx.down}: ${e.meh}`);
+      });
+      root.querySelector<HTMLElement>('[data-cats-empty]')!.hidden = catCount > 0;
+
+      const weeks = data.weeks.filter((w) => byKey.has(w.key)).reverse();
+      root.querySelector<HTMLElement>('[data-weeks-empty]')!.hidden = weeks.length > 0;
+      root.querySelector('[data-weeks]')!.replaceChildren(
+        ...weeks.map((w) => {
+          const f = byKey.get(w.key)!;
+          const li = el('li', '');
+          const a = el('a', 'card row');
+          a.href = f.url;
+          const emoji = el('span', `emoji cat-${f.cat}`, f.emoji);
+          emoji.setAttribute('aria-hidden', 'true');
+          const text = el('span', 'title-box');
+          const monday = new Date(`${w.poll}T00:00:00Z`);
+          monday.setUTCDate(monday.getUTCDate() - 7);
+          text.append(el('span', 'meta', fill(tx.of, { d: dateText(monday.toISOString().slice(0, 10)) })), el('span', 'title', f.title));
+          a.append(emoji, text, el('span', 'score', w.votes === 1 ? tx.vote : fill(tx.votes, { n: w.votes })));
+          li.append(a);
+          return li;
+        }),
+      );
+    };
+
+    // Ohne Server: eigene Bewertungen und eigene Stimmen aus diesem Browser.
+    const mine = myRatings();
+    const ranked = rankFacts(facts, mine);
+    const cats: Record<string, TopEntry> = {};
+    for (const e of ranked) {
+      const c = byKey.get(e.key)!.cat;
+      cats[c] ??= e;
+    }
+    const weeks = pastPolls(today, 60)
+      .filter((p) => {
+        const d = new Date(`${p}T00:00:00Z`);
+        d.setUTCDate(d.getUTCDate() - 7);
+        return d.getUTCFullYear() === year;
+      })
+      .reverse()
+      .flatMap((poll) => {
+        const key = myVote(poll);
+        return key ? [{ poll, key, votes: 1, total: 1 }] : [];
+      });
+    show({ top: ranked.slice(0, 25), cats, weeks, likes: null }, true);
+    yearReview(year).then((d) => d && show({ ...d, likes: d.totals.like }, false));
+  }
+</script>
+
+<style>
+  .hero { position: relative; padding: var(--space-11) 0; }
+  .hero > .wrap { position: relative; z-index: 1; }
+  .kicker { margin: 0 0 var(--space-4); }
+  h1 { margin: 0; font-size: var(--fs-display-md); line-height: 1.05; letter-spacing: -0.03em; max-width: 20ch; }
+  .intro { color: var(--on-night-muted); font-size: var(--fs-lg); max-width: 60ch; margin: var(--space-5) 0 var(--space-7); }
+  .stats { display: flex; flex-wrap: wrap; gap: var(--space-4); margin: 0; }
+  .stat { padding: var(--space-3) var(--space-5); border: var(--bw) solid var(--fest-a); border-radius: var(--radius-md); box-shadow: var(--shadow-on-night); }
+  .stat dt { font-size: var(--fs-xs); font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--on-night-muted); }
+  .stat dd { margin: 0; font-family: var(--font-display); font-size: var(--fs-2xl); font-weight: 700; font-variant-numeric: tabular-nums; }
+  .status { margin: var(--space-6) 0 0; font-weight: 700; color: var(--on-night); }
+
+  .block { margin-top: var(--space-11); }
+  .block:has(> [hidden]:only-child) { display: none; }
+  h2 { margin: 0 0 var(--space-3); font-size: var(--fs-display-sm); }
+  .lead { color: var(--muted); max-width: 62ch; margin: 0 0 var(--space-6); }
+  .note { color: var(--muted); font-size: var(--fs-sm); font-weight: 600; margin: var(--space-4) 0 0; }
+
+  /* Treppchen: Platz 1 in der Mitte und größer, auf schmalen Bildschirmen untereinander in Reihenfolge */
+  .podium { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1.15fr 1fr; gap: var(--space-6); align-items: end; }
+  .podium:empty { display: none; }
+  .podium :global(.step-1) { order: 2; }
+  .podium :global(.step-2) { order: 1; }
+  .podium :global(.step-3) { order: 3; }
+  .podium :global(.big) {
+    display: grid; grid-template-rows: auto 1fr; height: 100%; overflow: hidden; text-decoration: none;
+    border-color: var(--fest-a); box-shadow: var(--space-2) var(--space-2) 0 var(--fest-a); color: var(--on-night); --line: var(--on-night);
+    transition: transform var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
+  }
+  .podium :global(.step-1 .big) { border-width: var(--bw-strong); box-shadow: var(--shadow-fest-2xl); }
+  .podium :global(.big:hover) { transform: translate(-3px, -3px) rotate(-0.4deg); box-shadow: var(--shadow-xl); }
+  .podium :global(.big-art) { position: relative; display: grid; place-items: center; aspect-ratio: 2 / 1; border-bottom: var(--bw) solid var(--fest-a); }
+  .podium :global(.step-1 .big-art) { aspect-ratio: 5 / 3; }
+  .podium :global(.big-art::before) { content: ''; position: absolute; width: 45%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle closest-side, color-mix(in srgb, var(--fest-a) 55%, transparent), transparent); }
+  .podium :global(.big-emoji) { position: relative; font-size: var(--fs-emoji-md); transform: rotate(-8deg); filter: var(--emoji-shadow); }
+  .podium :global(.step-1 .big-emoji) { font-size: var(--fs-emoji-lg); }
+  .podium :global(.medal) {
+    position: absolute; top: var(--space-3); left: var(--space-3); display: grid; place-items: center; width: var(--space-10); height: var(--space-10);
+    border: var(--bw) solid var(--on-accent); border-radius: 50%; background: var(--fest-a); color: var(--on-accent);
+    font-family: var(--font-display); font-size: var(--fs-xl); font-weight: 800;
+  }
+  .podium :global(.big-body) { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-5); }
+  .podium :global(.big-body .chip) { align-self: flex-start; }
+  .podium :global(.big-title) { font-family: var(--font-display); font-size: var(--fs-xl); font-weight: 700; line-height: 1.15; letter-spacing: -0.02em; }
+  .podium :global(.step-1 .big-title) { font-size: var(--fs-2xl); }
+  .podium :global(.big-hook) { color: var(--on-night-muted); }
+  .podium :global(.more) { margin-top: auto; font-family: var(--font-display); font-size: var(--fs-sm); font-weight: 700; color: var(--fest-a); }
+  @media (max-width: 860px) {
+    .podium { grid-template-columns: minmax(0, 1fr); }
+    .podium :global(li) { order: 0 !important; }
+  }
+
+  /* Platz 4–25 und Fakten der Woche: Zeilen wie die Top 10 der WTF-Charts */
+  .list, .weeks { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-3); }
+  .list :global(.row), .weeks :global(.row) {
+    display: flex; align-items: center; gap: var(--space-4); padding: var(--space-3) var(--space-4);
+    text-decoration: none; transition: transform var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
+  }
+  .list :global(.row:hover), .weeks :global(.row:hover) { transform: translate(-2px, -2px); box-shadow: var(--shadow-lg); }
+  .list :global(li:nth-child(odd) .row) { transform: rotate(-0.3deg); }
+  .list :global(.no) { font-family: var(--font-display); font-size: var(--fs-2xl); font-weight: 800; min-width: 2ch; text-align: right; }
+  .list :global(.emoji), .weeks :global(.emoji) {
+    flex: 0 0 auto; display: grid; place-items: center; width: var(--space-10); height: var(--space-10);
+    border: var(--bw-sm) solid var(--line); border-radius: var(--radius-sm); font-size: var(--fs-xl);
+  }
+  .list :global(.title), .weeks :global(.title) { flex: 1; font-family: var(--font-display); font-weight: 700; font-size: var(--fs-lg); line-height: 1.25; }
+  .weeks :global(.title-box) { flex: 1; display: flex; flex-direction: column; gap: var(--space-1); }
+  .weeks :global(.meta) { font-size: var(--fs-xs); font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+  :global([data-review]) :global(.score) { font-size: var(--fs-sm); font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  @media (max-width: 560px) {
+    .list :global(.row), .weeks :global(.row) { flex-wrap: wrap; }
+    .list :global(.score), .weeks :global(.score) { flex-basis: 100%; padding-left: calc(var(--space-10) + var(--space-4)); }
+    .list :global(.score) { padding-left: calc(2ch + var(--space-10) + 2 * var(--space-4)); }
+  }
+
+  /* Nummer 1 je Kategorie */
+  .cats { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: var(--space-4); }
+  .cats li[hidden] { display: none; }
+  .cat {
+    display: flex; flex-direction: column; gap: var(--space-3); height: 100%; padding: var(--space-4); text-decoration: none;
+    border-color: var(--fest-a); box-shadow: var(--space-1) var(--space-1) 0 var(--fest-a); color: var(--on-night); --line: var(--on-night);
+    transition: transform var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
+  }
+  .cat:hover { transform: translate(-2px, -2px); box-shadow: var(--shadow-fest-lg); }
+  .cat-head { display: flex; align-items: center; gap: var(--space-3); }
+  .cat-icon { display: grid; place-items: center; width: var(--space-8); height: var(--space-8); border: var(--bw-sm) solid var(--line); border-radius: var(--radius-sm); }
+  .cat-name { font-size: var(--fs-xs); font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--fest-a); }
+  .cat-title { flex: 1; font-family: var(--font-display); font-weight: 700; font-size: var(--fs-lg); line-height: 1.2; }
+
+  /* Teilen */
+  .share { position: relative; overflow: hidden; display: grid; gap: var(--space-5); padding: var(--space-8); border: var(--bw-strong) solid var(--fest-a); box-shadow: var(--shadow-fest-xl); color: var(--on-night); --line: var(--on-night); }
+  .share > :not(.deco) { position: relative; z-index: 1; }
+  .share p { margin: 0; max-width: 60ch; font-weight: 600; }
+  .share-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-4); }
+  .btn--go { background: var(--fest-a); color: var(--on-accent); }
+</style>

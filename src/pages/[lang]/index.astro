@@ -1,6 +1,6 @@
 ---
 // Startseite im Design „E“ (Wunsch von Eric, 2026-10-10). Reihenfolge und Flächen:
-// Datum (DayHero) → Tagesleiste → in der Weihnachtszeit Türchen-Leiste (AdventStrip), in der Gruselwoche Kürbis-Leiste (SpookyStrip) → montags Abstimmung → Fakt des Tages → Heute neu → Geschenkfinder-Hinweis (Nov./Dez.)
+// Datum (DayHero) → Tagesleiste → in der Weihnachtszeit Türchen-Leiste (AdventStrip), in der Gruselwoche Kürbis-Leiste (SpookyStrip) → montags Abstimmung → Fakt des Tages → Heute neu → Geschenkfinder-Hinweis (Nov./Dez.) → Jahresrückblick-Hinweis (15.12.–15.1.)
 // → Labor → Spiel des Tages (Tageszahl, Wahr oder Fake, Was war zuerst) → Woche → Kategorien. Regeln: docs/design-system.md.
 // Seit 2026-10-21 (Wunsch von Eric): Tagesleiste neu, die beiden Quiz-Abschnitte stecken im „Spiel des Tages“.
 import Base from '../../layouts/Base.astro';
@@ -16,6 +16,7 @@ import GameOfDay from '../../components/home/GameOfDay.astro';
 import WeekBlock from '../../components/home/WeekBlock.astro';
 import CatsGrid from '../../components/home/CatsGrid.astro';
 import SpecialTeaser from '../../components/home/SpecialTeaser.astro';
+import ReviewTeaser from '../../components/home/ReviewTeaser.astro';
 import Vote from '../../components/Vote.astro';
 import Icon from '../../components/Icon.astro';
 import { LANGS, type Lang } from '../../config';
@@ -42,6 +43,7 @@ const chartsUrl = chartsPath(lang);
   <FactOfDay lang={lang} posts={posts} />
   <TodayNew lang={lang} posts={posts} allUrl="#facts" />
   <SpecialTeaser lang={lang} />
+  <ReviewTeaser lang={lang} />
   <Labor lang={lang} posts={posts} catsUrl={catsUrl} />
   <GameOfDay lang={lang} posts={posts} />
   <WeekBlock lang={lang} posts={posts} chartsUrl={chartsUrl} />

@@ -53,6 +53,7 @@ steuerung/           PHP-Teil des Dashboards (steuerung.wtfact.xyz)
 | Kategorien `/de/kategorien/` | `[lang]/[cats].astro` |
 | WTF-Charts | `[lang]/charts.astro` |
 | Adventskalender | `[lang]/advent.astro` → `components/pages/AdventPage.astro` |
+| Jahresrückblick `/de/rueckblick-2026/`, `/en/year-in-review-2026/` | `de/rueckblick-<Jahr>.astro`, `en/year-in-review-<Jahr>.astro` → `components/pages/ReviewPage.astro` |
 | Themenseiten für Google `/de/fakten/<thema>/`, `/en/facts/<topic>/` und Übersicht `/de/fakten/`, `/en/facts/` | `de/fakten/[topic].astro`, `de/fakten/index.astro` (+ `en/facts/…`) → `components/pages/TopicPage.astro`, `TopicsHub.astro` |
 | Fakten-Duell `/de/duell/`, `/en/duel/` | `de/duell.astro`, `en/duel.astro` → `components/pages/DuelPage.astro`; Vorschaubild `og/duell/[lang].png.ts` |
 | Spiele / Ich / Geschenke | `de/spiele.astro`, `de/ich.astro`, `de/geschenke.astro` (+ `en/games`, `en/me`, `en/gifts`) → `components/pages/*` |
@@ -68,7 +69,8 @@ steuerung/           PHP-Teil des Dashboards (steuerung.wtfact.xyz)
 `fest-art*.ts` (eigene SVG-Grafiken für Feiertage/Kategorien, Regeln oben in `fest-art.ts`).
 
 **Texte (`src/i18n/`)**: `ui.ts` (alle UI-Texte DE/EN, Kategorienamen, Slogan, Cookie-Banner), `extras.ts`
-(Spiele, Ich, Serie, Geschenkfinder, Tagesleiste), `duel.ts` (Fakten-Duell), `advent.ts`, `halloween.ts`, `topics.ts` (Themenseiten).
+(Spiele, Ich, Serie, Geschenkfinder, Tagesleiste), `duel.ts` (Fakten-Duell), `advent.ts`, `halloween.ts`, `topics.ts` (Themenseiten),
+`review.ts` (Jahresrückblick, `REVIEW_YEARS`, `reviewPath`, Hinweiszeitraum 15.12.–15.1.).
 
 **Browser-Skripte (`src/scripts/`)**: `community.ts` (Daumen, Abstimmung → API), `fame.ts` (WTF-Charts),
 `quiz.ts`, `duel.ts` (Fakten-Duell: Link-Format, Runden), `tageszahl.ts`, `streak.ts` (Serie/Ränge, `markActive()`), `gold.ts`, `jumper.ts` (Science Jumper),
@@ -80,7 +82,8 @@ steuerung/           PHP-Teil des Dashboards (steuerung.wtfact.xyz)
   `AdCard.astro` (Werbekarte auf der Startseite); Tags in `src/config.ts`, Bilder in `src/product-art.ts`.
 - Faktseite: `Thumbs.astro`, `ShareBar.astro`, `RabbitHole.astro`, `NewBadge.astro`, `PostCard.astro` (Karte überall).
 - Startseite `home/`: `DayHero`, `DayStrip`, `TodayNew`, `FactOfDay`, `WeekBlock`, `GameOfDay`, `TrueOrFake`,
-  `WhatFirst`, `Labor` (alle Fakten), `CatsGrid`, `SpecialTeaser` (Geschenkfinder Nov/Dez), `AdventStrip`.
+  `WhatFirst`, `Labor` (alle Fakten), `CatsGrid`, `SpecialTeaser` (Geschenkfinder Nov/Dez), `ReviewTeaser`
+  (Jahresrückblick 15.12.–15.1.), `AdventStrip`.
 - Charts: `Vote.astro`, `TopTen.astro`, `QuizCharts.astro`.
 - Spiele `games/`: `NumberGame` (Tageszahl), `Jumper` (Science Jumper), `YouNumbers` (Du in Zahlen); `GoldShelf.astro`.
 - Feiertage/Deko: `FestArt`, `FestDeco`, `FestIcon`, `FestWord`; Saison: `xmas/*`, `halloween/*`.
@@ -102,7 +105,7 @@ steuerung/           PHP-Teil des Dashboards (steuerung.wtfact.xyz)
 
 ## Server-Teile (PHP)
 
-- `public/api/index.php`: Routen `week`, `history`, `vote`, `rate`, `rating`, `top`, `answer`, `quiz`; `week.php` =
+- `public/api/index.php`: Routen `week`, `history`, `vote`, `rate`, `rating`, `top`, `year` (Jahresrückblick), `answer`, `quiz`; `week.php` =
   Kalender (gleich wie `src/week.ts`); `config.example.php` für MySQL.
 - `steuerung/api.php` (JSON-API), `steuerung/lib/`: `bootstrap.php` (Einstellungen, Slots), `auth.php` (Login),
   `facts.php` (Fakten aus GitHub lesen, `date`/`draft`/`slot` committen), `github.php` (GitHub-API), `ratings.php`.
@@ -130,6 +133,7 @@ steuerung/           PHP-Teil des Dashboards (steuerung.wtfact.xyz)
 | Dashboard | `src/pages/steuerung/index.astro`, `src/scripts/steuerung.ts`, `steuerung/api.php`, `steuerung/lib/`; README „Dashboard“ |
 | Veröffentlichungszeiten | `SLOT_TIMES` in `src/config.ts` + `steuerung/lib/bootstrap.php` + `.github/workflows/deploy.yml` |
 | Deployment, Upload, Plesk | `.github/workflows/deploy.yml`, `scripts/deploy-plan.mjs`; README „Hosting“ |
+| Jahresrückblick (neues Jahr: Seiten kopieren, `REVIEW_YEARS` ergänzen) | `src/components/pages/ReviewPage.astro`, `src/i18n/review.ts`, `src/components/home/ReviewTeaser.astro`, `?r=year` in `public/api/index.php` |
 | Daumen, Abstimmung, Charts | `public/api/index.php`, `week.php`, `src/week.ts`, `src/scripts/community.ts`, `fame.ts` |
 | Impressum, Domain | `src/config.ts` (`owner`), `astro.config.mjs` (`site`) |
 | Logo, Icons, Social-Grafiken | `brand/README.md`, `brand/build-*.mjs`, `brand/brand-lib.mjs` |

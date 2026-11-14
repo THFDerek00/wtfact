@@ -9,6 +9,7 @@
 //   GET  ?r=rating&key=<key>  Daumen hoch/runter für einen Fakt (Faktseite)
 //   GET  ?r=top      Die 10 beliebtesten Fakten: meiste Daumen hoch minus runter (WTF-Charts);
 //                    mit &since=JJJJ-MM-TT nur Fakten ab diesem Tag (Top 5 der Woche auf der Startseite)
+//   GET  ?r=year&y=JJJJ  Jahresrückblick: Top 25 des Jahres, bester Fakt je Kategorie, Fakten der Woche, Summen
 //   GET  ?r=counts   Daumen je Fakt und Zahlen für die Übersicht im Dashboard (steuerung/lib/ratings.php)
 //   POST ?r=answer   { voter, game, id, pick }   Antwort in einem Mitmach-Spiel (src/scripts/quiz.ts):
 //                    game = wof (Wahr oder Fake, pick 0/1), first (Was war zuerst, 0/1), guess (Schätzfrage, 0-2), baro (WTF-Barometer, 0-10)
@@ -302,20 +303,72 @@ if ($route === 'rating' && $method === 'GET') {
     out(ratings_for(wtf_db(), [$key])[$key] ?? ['like' => 0, 'meh' => 0], 200, 'public, max-age=30');
 }
 
-// Top 10: Daumen hoch minus Daumen runter, bei Gleichstand mehr Daumen hoch, dann der neuere Fakt.
-// Nur Fakten mit mindestens einem Daumen hoch. Gleiche Zählung wie topTen in src/week.ts.
+/**
+ * Rangliste: Daumen hoch minus Daumen runter, bei Gleichstand mehr Daumen hoch, dann der neuere Fakt.
+ * Nur Fakten mit mindestens einem Daumen hoch. Gleiche Zählung wie topTen/rankFacts in src/week.ts.
+ */
+function rank_facts(array $facts, array $ratings): array
+{
+    $dateOf = array_column($facts, 'date', 'key');
+    $list = [];
+    foreach ($ratings as $key => $r) if ($r['like'] > 0 && isset($dateOf[$key])) $list[] = ['key' => $key, 'like' => $r['like'], 'meh' => $r['meh']];
+    usort($list, function ($a, $b) use ($dateOf) {
+        return ($b['like'] - $b['meh']) <=> ($a['like'] - $a['meh']) ?: $b['like'] <=> $a['like'] ?: strcmp($dateOf[$b['key']] ?? '', $dateOf[$a['key']] ?? '') ?: strcmp($a['key'], $b['key']);
+    });
+    return $list;
+}
+
 if ($route === 'top' && $method === 'GET') {
     $all = facts();
     $since = str($_GET['since'] ?? null);
     if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $since)) $all = array_values(array_filter($all, function ($f) use ($since) { return $f['date'] >= $since; }));
-    $ratings = ratings_for(wtf_db(), array_column($all, 'key'));
-    $dateOf = array_column($all, 'date', 'key');
-    $list = [];
-    foreach ($ratings as $key => $r) if ($r['like'] > 0) $list[] = ['key' => $key, 'like' => $r['like'], 'meh' => $r['meh']];
-    usort($list, function ($a, $b) use ($dateOf) {
-        return ($b['like'] - $b['meh']) <=> ($a['like'] - $a['meh']) ?: $b['like'] <=> $a['like'] ?: strcmp($dateOf[$b['key']] ?? '', $dateOf[$a['key']] ?? '') ?: strcmp($a['key'], $b['key']);
-    });
-    out(array_slice($list, 0, 10), 200, 'public, max-age=120');
+    out(array_slice(rank_facts($all, ratings_for(wtf_db(), array_column($all, 'key'))), 0, 10), 200, 'public, max-age=120');
+}
+
+// Jahresrückblick (src/components/pages/ReviewPage.astro): alle Fakten eines Jahres, Rangliste (Top 25),
+// bester Fakt je Kategorie, Fakten der Woche des Jahres und Summen. Gleiche Rechnung wie review() in src/scripts/review.ts.
+if ($route === 'year' && $method === 'GET') {
+    $year = str($_GET['y'] ?? null);
+    if (!preg_match('/^20\d{2}$/', $year)) out(['error' => 'bad-year'], 400);
+    $db = wtf_db();
+    $all = array_values(array_filter(facts(), function ($f) use ($year, $today) { return substr($f['date'], 0, 4) === $year && $f['date'] <= $today; }));
+    $ratings = ratings_for($db, array_column($all, 'key'));
+    $ranked = rank_facts($all, $ratings);
+    $catOf = array_column($all, 'cat', 'key');
+    $cats = [];
+    foreach ($ranked as $e) {
+        $c = $catOf[$e['key']] ?? '';
+        if ($c !== '' && !isset($cats[$c])) $cats[$c] = $e;
+    }
+    // Fakten der Woche: jede Abstimmung, deren Woche im Jahr liegt.
+    $first = monday_of("$year-01-01");
+    $polls = [];
+    for ($p = add_days($first, 7); substr(add_days($p, -7), 0, 4) <= $year && $p <= $state['featuredPoll']; $p = add_days($p, 7)) {
+        if (substr(add_days($p, -7), 0, 4) === $year) $polls[] = $p;
+    }
+    $weeks = [];
+    if ($polls) {
+        $s = $db->prepare('SELECT poll, fact_key, COUNT(*) AS n FROM votes WHERE poll >= ? AND poll <= ? GROUP BY poll, fact_key');
+        $s->execute([$polls[0], end($polls)]);
+        $byPoll = [];
+        foreach ($s as $r) $byPoll[$r['poll']][$r['fact_key']] = (int) $r['n'];
+        foreach ($polls as $p) {
+            if (!isset($byPoll[$p])) continue;
+            $inThis = array_values(array_filter($all, function ($f) use ($p) { return in_poll($f['date'], $p); }));
+            $key = pick_winner($inThis, $byPoll[$p], $ratings);
+            if ($key) $weeks[] = ['poll' => $p, 'key' => $key, 'votes' => $byPoll[$p][$key], 'total' => array_sum($byPoll[$p])];
+        }
+    }
+    $likes = 0;
+    $mehs = 0;
+    foreach ($ratings as $r) { $likes += $r['like']; $mehs += $r['meh']; }
+    out([
+        'year' => $year,
+        'top' => array_slice($ranked, 0, 25),
+        'cats' => (object) $cats,
+        'weeks' => $weeks,
+        'totals' => ['facts' => count($all), 'like' => $likes, 'meh' => $mehs, 'rated' => count($ratings)],
+    ], 200, 'public, max-age=300');
 }
 
 // Für das Dashboard, falls es die Datenbank nicht direkt lesen kann. Nur Summen, keine Kennungen.

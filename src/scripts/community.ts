@@ -134,3 +134,16 @@ export async function vote(poll: string, key: string): Promise<Counts | 'closed'
 export const myVoter = () => voterId(load());
 /** Gemeinsamer Zugang zur PHP-API für andere Browser-Teile, gleiche Regeln wie oben (ohne Server: ok=false). */
 export const callApi = api;
+
+export type YearReview = {
+  year: string;
+  top: TopEntry[];
+  cats: Record<string, TopEntry>;
+  weeks: { poll: string; key: string; votes: number; total: number }[];
+  totals: { facts: number; like: number; meh: number; rated: number };
+};
+/** Jahresrückblick aller Besucher (?r=year in public/api/index.php), oder null ohne Server. */
+export async function yearReview(year: number) {
+  const r = await api<YearReview>(`year&y=${year}`);
+  return r.ok ? r.data : null;
+}
