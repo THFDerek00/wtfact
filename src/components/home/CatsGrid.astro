@@ -8,15 +8,16 @@ import { t } from '../../i18n/ui';
 import { categoryIcon, postUrl, type Post } from '../../lib';
 import { festOf } from '../../data/holidays';
 import FestDeco from '../FestDeco.astro';
-interface Props { lang: Lang; posts: Post[]; big?: boolean }
-const { lang, posts, big = false } = Astro.props;
+// hrefs: eigenes Ziel je Kategorie, auf der Kategorien-Seite die Themenseite (/de/fakten/<thema>/, seit 2026-11-12).
+interface Props { lang: Lang; posts: Post[]; big?: boolean; hrefs?: Partial<Record<string, string>> }
+const { lang, posts, big = false, hrefs = {} } = Astro.props;
 const ui = t(lang);
 const cats = CATEGORIES.map((c) => ({ c, list: posts.filter((p) => p.data.category === c), fest: festOf(c, '') })).filter((x) => x.list.length > 0);
 ---
 <ul class:list={['cats', big && 'cats--big']}>
   {cats.map(({ c, list, fest }, i) => (
     <li>
-      <a class:list={['cat', fest ? 'fest-sky' : `cat-${c}`, `tilt-${i % 4}`]} data-fest={fest?.theme} href={`/${lang}/?cat=${c}#facts`} data-jump={c}>
+      <a class:list={['cat', fest ? 'fest-sky' : `cat-${c}`, `tilt-${i % 4}`]} data-fest={fest?.theme} href={hrefs[c] ?? `/${lang}/?cat=${c}#facts`} data-jump={hrefs[c] ? undefined : c}>
         {fest && <span class="deco-clip"><FestDeco deco={fest.deco} /></span>}
         <img class="corner corner--big" src={categoryIcon(c)} alt="" width="120" height="120" loading="lazy" />
         <img class="corner corner--small" src={categoryIcon(c)} alt="" width="48" height="48" loading="lazy" />

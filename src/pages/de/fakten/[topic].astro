@@ -1,0 +1,11 @@
+---
+// Themenseite, Inhalt in src/components/pages/TopicPage.astro, Themen in src/data/topics.ts
+import Page from '../../../components/pages/TopicPage.astro';
+import { topicsFor } from '../../../lib';
+
+export async function getStaticPaths() {
+  return (await topicsFor('de')).map(({ topic, posts }) => ({ params: { topic: topic.slug.de }, props: { topic, posts } }));
+}
+const { topic, posts } = Astro.props;
+---
+<Page lang="de" topic={topic} posts={posts} />

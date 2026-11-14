@@ -15,8 +15,9 @@ import FestIcon from './FestIcon.astro';
 // fest: Feiertags-Fakt (Eric, 2026-10-15): hochwertige Auswahl in der Farbwelt des Feiertags, dunkle Bühne mit
 // Strahlen hinter jedem Stück und der Feiertags-Grafik am Titel. Kennzeichnung als Werbung bleibt gleich.
 // wide: über die ganze Seitenbreite und größer, am Ende der Faktseite (Wunsch von Eric, 2026-10-10).
-interface Props { lang: Lang; products: { name: string; query: string; why: string }[]; category: Category; factKey: string; wide?: boolean; fest?: { name: string; icon: string } }
-const { lang, products, category, factKey, wide = false, fest } = Astro.props;
+// heading/intro: eigene Überschrift und Einleitung, z. B. auf den Themenseiten (src/components/pages/TopicPage.astro).
+interface Props { lang: Lang; products: { name: string; query: string; why: string }[]; category: Category; factKey: string; wide?: boolean; fest?: { name: string; icon: string }; heading?: string; intro?: string }
+const { lang, products, category, factKey, wide = false, fest, heading, intro } = Astro.props;
 const ui = t(lang);
 const host = SITE.amazon[lang].host.replace(/^www\./, '');
 ---
@@ -24,10 +25,10 @@ const host = SITE.amazon[lang].host.replace(/^www\./, '');
   <aside class:list={['card', 'shop', wide && 'shop--wide', fest && 'shop--fest']} id="passend" aria-labelledby="shop-title">
     {fest && <p class="fest-kicker"><FestIcon name={fest.icon} /> {fest.name}</p>}
     <div class="head">
-      <h2 id="shop-title">{fest ? ui.fest.picksTitle : <><Icon name="shopping-cart" /> {ui.productsTitle}</>}</h2>
+      <h2 id="shop-title">{fest ? ui.fest.picksTitle : <><Icon name="shopping-cart" /> {heading ?? ui.productsTitle}</>}</h2>
       <span class="pick-label">{ui.adLabel}</span>
     </div>
-    <p class="intro">{fest ? ui.fest.picksIntro : ui.productsIntro}</p>
+    <p class="intro">{fest ? ui.fest.picksIntro : intro ?? ui.productsIntro}</p>
     <ul class="grid" data-count={products.length}>
       {products.map((p) => { const art = productArt(p.name); return (
         <li>
