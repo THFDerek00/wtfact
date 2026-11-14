@@ -20,7 +20,8 @@ import { giftsPath } from '../../i18n/extras';
 import { at, adventPath } from '../../i18n/advent';
 import { LANGS } from '../../config';
 import { t, dateFmt } from '../../i18n/ui';
-import { postsFor, langOf, slugOf, postUrl, translationOf, readingMinutes, factNumber, bigNumber, guessFor, festFor, type Post } from '../../lib';
+import { postsFor, langOf, slugOf, postUrl, translationOf, readingMinutes, factNumber, bigNumber, guessFor, festFor, topicOfCategory, type Post } from '../../lib';
+import { topicPath } from '../../data/topics';
 import { ogPath } from '../../og';
 
 export async function getStaticPaths() {
@@ -52,6 +53,9 @@ const festName = fest?.holiday ? fest.holiday[lang] : fest?.theme === 'grusel' ?
 // Das Band läuft über die ganze Breite: so oft wiederholen, dass es auch auf breiten Bildschirmen nicht abreißt (Eric, 2026-10-15).
 const tapeWord = festName || ui.slogan;
 const xa = at(lang);
+// Die Kategorie oben führt seit 2026-11-12 auf die Themenseite (z. B. /de/fakten/weltall/), sonst wie bisher auf die gefilterte Startseite.
+const topic = await topicOfCategory(lang, d.category);
+const catHref = topic ? topicPath(lang, topic) : `/${lang}/?cat=${d.category}#facts`;
 const tapeText = Array(Math.max(5, Math.ceil(400 / (tapeWord.length + 3)))).fill(tapeWord).join(' · ');
 ---
 <Base lang={lang} title={d.title} description={d.teaser} altUrl={alt ? postUrl(alt) : undefined} image={ogPath(post)} section="facts" fest={fest?.theme}>
@@ -60,7 +64,7 @@ const tapeText = Array(Math.max(5, Math.ceil(400 / (tapeWord.length + 3)))).fill
   <section class:list={['sec', 'sec--night', 'fhero', fest && 'fest-sky']}>
     {fest && <FestDeco deco={fest.deco} size="lg" />}
     <div class="wrap poster">
-      <a class="crumb" href={`/${lang}/?cat=${d.category}#facts`}>{ui.categories[d.category]} <Icon name="chevron-right" /></a>
+      <a class="crumb" href={catHref}>{ui.categories[d.category]} <Icon name="chevron-right" /></a>
       {!fest?.holiday && <span class:list={['slab', fest ? 'fest-a' : `cat-${d.category}`]} aria-hidden="true"><span>{d.emoji}</span></span>}
       {fest?.holiday
         ? <div class="fest-art bleed"><FestArt theme={fest.theme} emoji={fest.holiday.emoji} art={fest.holiday.art} /></div>

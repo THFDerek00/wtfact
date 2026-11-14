@@ -1,0 +1,81 @@
+---
+// Übersicht aller Themenseiten (Wunsch von Eric, 2026-11-12): /de/fakten/ und /en/facts/. Führt Google und Leser
+// zu den Sammelseiten (src/components/pages/TopicPage.astro). Themen: src/data/topics.ts, nur ab MIN_TOPIC_FACTS Fakten.
+import Base from '../../layouts/Base.astro';
+import FestDeco from '../FestDeco.astro';
+import type { Lang } from '../../config';
+import { SITE } from '../../config';
+import { t } from '../../i18n/ui';
+import { tt } from '../../i18n/topics';
+import { fillN, topicPath, topicsPath } from '../../data/topics';
+import { topicsFor } from '../../lib';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const ui = t(lang);
+const tx = tt(lang);
+const other: Lang = lang === 'de' ? 'en' : 'de';
+// Größte Themen zuerst, die sind für die Suche am stärksten.
+const topics = [...(await topicsFor(lang))].sort((a, b) => b.posts.length - a.posts.length);
+const description = tx.hubDescription(topics.length);
+const site = Astro.site!;
+const jsonLd = [{
+  '@context': 'https://schema.org',
+  '@type': 'CollectionPage',
+  name: tx.hubHeading,
+  description,
+  inLanguage: lang,
+  url: new URL(topicsPath(lang), site).href,
+  mainEntity: {
+    '@type': 'ItemList',
+    numberOfItems: topics.length,
+    itemListElement: topics.map(({ topic, posts }, i) => ({ '@type': 'ListItem', position: i + 1, url: new URL(topicPath(lang, topic), site).href, name: fillN(topic[lang].heading, posts.length) })),
+  },
+}];
+---
+<Base lang={lang} title={tx.hubHeading} description={description} docTitle={`${tx.hubHeading} | ${SITE.name}`} altUrl={topicsPath(other)} section="cats" jsonLd={jsonLd}>
+  <section class="sec fest-sky hhero" data-fest="fest">
+    <FestDeco deco={['planet', 'heart', 'hourglass', 'fish', 'bolt', 'fir']} size="lg" />
+    <div class="wrap">
+      <span class="pill">{tx.topicsCount(topics.length)}</span>
+      <h1 class="word">{tx.hubHeading}</h1>
+      <p class="intro">{tx.hubIntro}</p>
+    </div>
+  </section>
+  <section class="sec sec--paper list" data-edge>
+    <div class="wrap">
+      <ul class="topics">
+        {topics.map(({ topic, posts }) => (
+          <li>
+            <a class="glow topic" href={topicPath(lang, topic)} data-fest={topic.theme}>
+              <span class:list={['glow-tile', 't-emoji', `cat-${topic.color}`]} aria-hidden="true"><span>{topic.emoji}</span></span>
+              <span class="t-text">
+                <span class="t-count">{ui.factsCount(posts.length)}</span>
+                <span class="t-name">{fillN(topic[lang].heading, posts.length)}</span>
+                <span class="t-latest">{posts[0].data.title}</span>
+              </span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .hhero { position: relative; padding: var(--space-10) 0 calc(var(--space-12) + var(--bleed)); overflow: clip; }
+  .hhero > .wrap { position: relative; z-index: 1; }
+  .pill { display: inline-block; padding: var(--space-2) var(--space-4); border-radius: var(--radius-pill); background: var(--fest-a); color: var(--on-accent); font-family: var(--font-display); font-weight: 700; font-size: var(--fs-lg); transform: rotate(-3deg); }
+  .word { max-width: 22ch; margin: var(--space-5) 0 0; font-size: var(--fs-display-xl); line-height: 1.05; }
+  .intro { max-width: 48ch; margin: var(--space-6) 0 0; font-size: var(--fs-xl); font-weight: 600; }
+  .list { padding-block: calc(var(--space-12) + var(--space-4)) calc(var(--space-12) + var(--space-8)); }
+  .topics { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr)); gap: var(--space-8) var(--space-7); }
+  .topic { display: flex; align-items: flex-start; gap: var(--space-5); height: 100%; padding: var(--space-5); }
+  .t-emoji { width: var(--space-12); height: var(--space-12); font-size: var(--fs-emoji-sm); }
+  .t-text { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; }
+  .t-count { font-size: var(--fs-xs); font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; color: var(--fest-a); }
+  .t-name { font-family: var(--font-display); font-size: var(--fs-lg); font-weight: 800; line-height: 1.25; }
+  .t-latest { font-size: var(--fs-sm); color: var(--on-night-muted); line-height: 1.4; }
+  @media (max-width: 760px) {
+    .word { font-size: var(--fs-display-lg); }
+  }
+</style>

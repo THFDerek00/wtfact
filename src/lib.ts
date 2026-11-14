@@ -2,6 +2,7 @@ import { getCollection, type CollectionEntry } from 'astro:content';
 import { SITE, type Lang } from './config';
 import { postDay, berlinDay } from './week';
 import { festOf } from './data/holidays';
+import { TOPICS, MIN_TOPIC_FACTS, inTopic, type Topic } from './data/topics';
 
 export type Post = CollectionEntry<'posts'>;
 
@@ -156,4 +157,37 @@ export function numberCandidate(p: Post) {
     answer: g.options[g.correct], value, year: /^\d{4}$/.test(b.value) && value >= 1000 && value < 2100 && !b.unit,
     url: postUrl(p), title: p.data.title, emoji: p.data.emoji,
   };
+}
+
+// ---------- Themenseiten für Google (Wunsch von Eric, 2026-11-12, src/data/topics.ts) ----------
+
+/**
+ * Alle Themen mit ihren veröffentlichten Fakten in dieser Sprache (neueste zuerst), nur Themen ab MIN_TOPIC_FACTS.
+ * Ein Fakt zählt in beiden Sprachen zum selben Thema: geprüft werden Titel und Hook auf Deutsch und Englisch.
+ */
+const topicCache = new Map<Lang, Promise<{ topic: Topic; posts: Post[] }[]>>();
+export function topicsFor(lang: Lang) {
+  // Im Entwicklungsmodus nicht merken, sonst fehlen neu angelegte Fakten bis zum Neustart.
+  if (import.meta.env.DEV) return buildTopics(lang);
+  if (!topicCache.has(lang)) topicCache.set(lang, buildTopics(lang));
+  return topicCache.get(lang)!;
+}
+async function buildTopics(lang: Lang) {
+  const [de, en] = await Promise.all([postsFor('de'), postsFor('en')]);
+  const text = (list: Post[]) => new Map(list.map((p) => [p.data.translationKey, `${p.data.title} ${p.data.hook}`]));
+  const deText = text(de);
+  const enText = text(en);
+  const posts = lang === 'de' ? de : en;
+  return TOPICS.map((topic) => ({
+    topic,
+    posts: posts.filter((p) => {
+      const key = p.data.translationKey;
+      return inTopic(topic, { key, category: p.data.category, de: deText.get(key) ?? '', en: enText.get(key) ?? '' });
+    }),
+  })).filter((x) => x.posts.length >= MIN_TOPIC_FACTS);
+}
+
+/** Hauptthema einer Kategorie (das erste Thema, das die Kategorie ganz enthält), für Links von der Faktseite. */
+export async function topicOfCategory(lang: Lang, category: string) {
+  return (await topicsFor(lang)).find((x) => (x.topic.cats as string[]).includes(category))?.topic;
 }

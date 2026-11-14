@@ -1,0 +1,179 @@
+---
+// Themenseite für Google (Wunsch von Eric, 2026-11-12): /de/fakten/<thema>/ und /en/facts/<topic>/.
+// Sammelt alle veröffentlichten Fakten eines Themas (src/data/topics.ts) als nummerierte Liste mit Titel und Hook,
+// damit die Seite für Suchen wie „Fakten über das Weltall“ genug echten Text hat. Neue Fakten stehen nach dem
+// nächsten Bauen automatisch mit drauf, die Zahl in Überschrift, Titel und Beschreibung zählt mit.
+// Aufbau: Kopf als Themen-Bühne → Liste auf Papier mit Werbung nach dem 5. Fakt → weitere Themen auf der Nacht.
+// Für Google: eigener <title> (docTitle), Beschreibung, Sprachpartner, JSON-LD (Brotkrumen und Liste); die Sitemap
+// nimmt die Seite von selbst auf (@astrojs/sitemap).
+import Base from '../../layouts/Base.astro';
+import FestDeco from '../FestDeco.astro';
+import ProductBox from '../ProductBox.astro';
+import NewBadge from '../NewBadge.astro';
+import Icon from '../Icon.astro';
+import type { Lang } from '../../config';
+import { SITE } from '../../config';
+import { t, dateFmt } from '../../i18n/ui';
+import { tt } from '../../i18n/topics';
+import { fillN, topicPath, topicsPath, type Topic } from '../../data/topics';
+import { festOf } from '../../data/holidays';
+import { postUrl, topicsFor, type Post } from '../../lib';
+interface Props { lang: Lang; topic: Topic; posts: Post[] }
+const { lang, topic, posts } = Astro.props;
+const ui = t(lang);
+const tx = tt(lang);
+const text = topic[lang];
+const other: Lang = lang === 'de' ? 'en' : 'de';
+const n = posts.length;
+const heading = fillN(text.heading, n);
+const description = fillN(text.description, n);
+const all = await topicsFor(lang);
+// Gibt es das Thema in der anderen Sprache nicht (zu wenige Fakten), führt der Sprachwechsel zur Themenübersicht.
+const altUrl = (await topicsFor(other)).some((x) => x.topic.id === topic.id) ? topicPath(other, topic) : topicsPath(other);
+const more = all.filter((x) => x.topic.id !== topic.id);
+// Werbung nach dem 5. Fakt über die ganze Breite, die Liste läuft darunter mit Nummer 6 weiter.
+const AD_AFTER = 5;
+const groups = [posts.slice(0, AD_AFTER), posts.slice(AD_AFTER)].filter((g) => g.length > 0);
+const site = Astro.site!;
+const abs = (path: string) => new URL(path, site).href;
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: SITE.name, item: abs(`/${lang}/`) },
+      { '@type': 'ListItem', position: 2, name: tx.hubName, item: abs(topicsPath(lang)) },
+      { '@type': 'ListItem', position: 3, name: text.name, item: abs(topicPath(lang, topic)) },
+    ],
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'CollectionPage',
+    name: heading,
+    description,
+    inLanguage: lang,
+    url: abs(topicPath(lang, topic)),
+    dateModified: posts[0]?.data.date.toISOString(),
+    mainEntity: {
+      '@type': 'ItemList',
+      numberOfItems: n,
+      itemListElement: posts.map((p, i) => ({ '@type': 'ListItem', position: i + 1, url: abs(postUrl(p)), name: p.data.title })),
+    },
+  },
+];
+---
+<Base lang={lang} title={heading} description={description} docTitle={`${heading} | ${SITE.name}`} altUrl={altUrl} section="cats" jsonLd={jsonLd}>
+  <section class="sec fest-sky thero" data-fest={topic.theme}>
+    <FestDeco deco={topic.deco} size="lg" />
+    <div class="wrap">
+      <nav class="crumbs" aria-label="Breadcrumb">
+        <a href={`/${lang}/`}>{tx.home}</a><Icon name="chevron-right" />
+        <a href={topicsPath(lang)}>{tx.hubName}</a><Icon name="chevron-right" />
+        <span aria-current="page">{text.name}</span>
+      </nav>
+      <span class="pill">{tx.kicker} · {ui.factsCount(n)}</span>
+      <h1 class="word">{heading}</h1>
+      <p class="intro">{text.intro}</p>
+      <p class="meta">
+        <span><Icon name="check" /> {tx.sources}</span>
+        {posts[0] && <span>{tx.updated(dateFmt(lang, posts[0].data.date))}</span>}
+      </p>
+    </div>
+    <span class="big-emoji" aria-hidden="true">{topic.emoji}</span>
+  </section>
+
+  <section class="sec sec--paper list" data-edge>
+    <div class="wrap">
+      {groups.map((group, g) => (
+        <>
+          <ol class="facts" start={g * AD_AFTER + 1}>
+            {group.map((p, k) => {
+              const d = p.data;
+              return (
+                <li>
+                  <article class="glow item" data-fest={festOf(d.category, '')?.theme ?? 'fest'}>
+                    <span class="no" aria-hidden="true">{g * AD_AFTER + k + 1}</span>
+                    <a class:list={['glow-tile', 'tile', `cat-${d.category}`]} href={postUrl(p)} tabindex="-1" aria-hidden="true"><span>{d.emoji}</span></a>
+                    <div class="body">
+                      <span class="tags"><span class="cat">{ui.categories[d.category]}</span><NewBadge lang={lang} date={d.date} /></span>
+                      <h2 class="head-small"><a href={postUrl(p)}>{d.title}</a></h2>
+                      <p class="hook">{d.hook}</p>
+                      <a class="read" href={postUrl(p)}>{tx.readFact} <Icon name="chevron-right" /></a>
+                    </div>
+                  </article>
+                </li>
+              );
+            })}
+          </ol>
+          {g === 0 && <ProductBox lang={lang} products={text.products} category={topic.color} factKey={`thema-${topic.id}`} heading={tx.productsTitle} intro={tx.productsIntro} wide />}
+        </>
+      ))}
+    </div>
+  </section>
+
+  {more.length > 0 && (
+    <section class="sec sec--night more" data-edge aria-labelledby="more-title">
+      <div class="wrap">
+        <div class="sec-head">
+          <h2 id="more-title">{tx.moreTitle}</h2>
+          <a class="more-link" href={topicsPath(lang)}>{tx.allTopics}</a>
+        </div>
+        <ul class="others">
+          {more.map(({ topic: o, posts: op }) => (
+            <li>
+              <a class="glow other" href={topicPath(lang, o)} data-fest={o.theme}>
+                <span class:list={['glow-tile', 'o-emoji', `cat-${o.color}`]} aria-hidden="true"><span>{o.emoji}</span></span>
+                <span class="o-text"><b>{o[lang].name}</b><small>{ui.factsCount(op.length)}</small></span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  )}
+</Base>
+
+<style>
+  .thero { position: relative; padding: var(--space-9) 0 calc(var(--space-12) + var(--bleed)); overflow: clip; }
+  .thero > .wrap { position: relative; z-index: 1; }
+  .crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); margin-bottom: var(--space-6); font-size: var(--fs-sm); font-weight: 700; color: var(--on-night-muted); }
+  .crumbs a { color: var(--on-night); }
+  .pill { display: inline-block; padding: var(--space-2) var(--space-4); border-radius: var(--radius-pill); background: var(--fest-a); color: var(--on-accent); font-family: var(--font-display); font-weight: 700; font-size: var(--fs-md); transform: rotate(-3deg); }
+  .word { max-width: 22ch; margin: var(--space-5) 0 0; font-size: var(--fs-display-xl); line-height: 1.05; }
+  .intro { max-width: 52ch; margin: var(--space-6) 0 0; font-size: var(--fs-xl); font-weight: 600; }
+  .meta { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-6); margin: var(--space-5) 0 0; font-size: var(--fs-sm); font-weight: 700; color: var(--on-night-muted); }
+  .meta span { display: inline-flex; align-items: center; gap: var(--space-1); }
+  .big-emoji { position: absolute; right: var(--gutter); bottom: var(--space-10); font-size: var(--fs-mega); line-height: 1; filter: var(--emoji-shadow); transform: rotate(8deg); pointer-events: none; }
+
+  .list { padding-block: calc(var(--space-12) + var(--space-4)) calc(var(--space-12) + var(--space-8)); }
+  .facts { list-style: none; margin: 0 auto; padding: 0; max-width: var(--measure); display: grid; gap: var(--space-8); }
+  .item { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-5); padding: var(--space-6); }
+  .no { position: absolute; top: calc(-1 * var(--space-5)); left: calc(-1 * var(--space-4)); display: grid; place-items: center; min-width: var(--space-10); height: var(--space-10); padding: 0 var(--space-2); border: var(--bw-strong) solid var(--on-accent); border-radius: var(--radius-pill); background: var(--yellow); color: var(--on-accent); font-family: var(--font-display); font-weight: 800; font-size: var(--fs-xl); box-shadow: var(--shadow-accent-sm); transform: rotate(-6deg); }
+  .tile { width: var(--space-12); height: var(--space-12); font-size: var(--fs-emoji-sm); text-decoration: none; }
+  .body { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
+  .tags { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+  .cat { font-size: var(--fs-xs); font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; color: var(--fest-a); }
+  .item h2 { margin: 0; font-family: var(--font-display); font-size: var(--fs-xl); line-height: 1.25; }
+  .item h2 a { color: var(--on-night); text-decoration: none; }
+  .item h2 a:hover { text-decoration: underline; text-decoration-color: var(--fest-a); text-decoration-thickness: var(--bw-sm); }
+  .hook { margin: 0; color: var(--on-night-muted); line-height: 1.5; }
+  .read { align-self: flex-start; display: inline-flex; align-items: center; gap: var(--space-1); margin-top: var(--space-1); color: var(--fest-a); font-family: var(--font-display); font-weight: 800; text-decoration: none; }
+  .read:hover { text-decoration: underline; }
+
+  .more { padding: var(--space-10) 0 calc(var(--space-10) + var(--edge)); }
+  .more h2 { margin: 0; font-size: var(--fs-display-md); }
+  .others { list-style: none; margin: var(--space-7) 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: var(--space-6); }
+  .other { display: flex; align-items: center; gap: var(--space-4); height: 100%; padding: var(--space-4); }
+  .o-emoji { width: var(--space-10); height: var(--space-10); font-size: var(--fs-emoji-sm); }
+  .o-text { display: flex; flex-direction: column; gap: var(--space-1); }
+  .o-text b { font-family: var(--font-display); font-size: var(--fs-lg); color: var(--fest-a); }
+  .o-text small { font-size: var(--fs-sm); color: var(--on-night-muted); }
+
+  @media (max-width: 760px) {
+    .word { font-size: var(--fs-display-lg); }
+    .big-emoji { font-size: var(--fs-huge); bottom: var(--space-6); opacity: 0.5; }
+    .item { grid-template-columns: minmax(0, 1fr); padding: var(--space-5); }
+    .tile { display: none; }
+    .no { left: calc(-1 * var(--space-2)); }
+  }
+</style>
