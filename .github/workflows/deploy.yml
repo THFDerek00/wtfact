@@ -18,6 +18,7 @@ name: Hochladen zu IONOS
 # Optional (Settings > Secrets and variables > Actions > Variables):
 #   DEPLOY_PATH      Webordner, Standard httpdocs
 #   DEPLOY_PORT      Standard 22
+#   DEPLOY_PARALLEL  gleichzeitige Verbindungen beim Upload, Standard 6 (bei Fehlern wie „too many connections“ senken)
 #   STEUERUNG_PATH   Ordner der Subdomain, Standard steuerung.wtfact.xyz
 #   STEUERUNG_USER   Benutzername für das Dashboard, Standard eric
 #   STEUERUNG_SLOTS  feste Zeiten, Standard 08:00,12:00,16:00 (wie SLOT_TIMES in src/config.ts)
@@ -91,6 +92,7 @@ jobs:
           SDIR: ${{ vars.STEUERUNG_PATH || 'steuerung.wtfact.xyz' }}
           PROTO: ${{ vars.DEPLOY_PROTOCOL || 'sftp' }}
           PORT: ${{ vars.DEPLOY_PORT }}
+          PARALLEL: ${{ vars.DEPLOY_PARALLEL || '6' }}
         run: |
           if [ -z "$HOST" ]; then
             echo "::notice::DEPLOY_HOST fehlt, nichts hochgeladen. Einrichtung: README.md, Abschnitt Hosting."
@@ -126,6 +128,17 @@ jobs:
             src="${pair%%:*}"; dst="${pair#*:}"
             rm -f "$T/old.json"
             lftp -c "$base; cd $dst; get .deploy-manifest.json -o $T/old.json" 2>/dev/null || echo "Noch kein früherer Upload in $dst."
-            node scripts/deploy-plan.mjs "$src" "$T/old.json" "$T/new.json" "$T/plan.lftp"
-            lftp -c "$base; mkdir -p -f $dst; cd $dst; source $T/plan.lftp"
+            rm -f "$T"/plan.*
+            node scripts/deploy-plan.mjs "$src" "$T/old.json" "$T/new.json" "$T/plan" "$PARALLEL"
+            lftp -c "$base; mkdir -p -f $dst; cd $dst; source $T/plan.pre"
+            # Mehrere Verbindungen gleichzeitig: Nacheinander dauerte ein Upload mit rund 1.000 Dateien über 18 Minuten.
+            pids=()
+            for i in $(seq 0 $((PARALLEL - 1))); do
+              lftp -c "$base; cd $dst; source $T/plan.$i" & pids+=($!)
+            done
+            fail=0
+            for p in "${pids[@]}"; do wait "$p" || fail=1; done
+            # Ohne neue Liste holt der nächste Upload alles Fehlende nach.
+            if [ "$fail" = 1 ]; then echo "::error::Upload nach $dst unvollständig."; exit 1; fi
+            lftp -c "$base; cd $dst; source $T/plan.post"
           done
