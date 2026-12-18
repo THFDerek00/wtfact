@@ -15,12 +15,15 @@ const ui = t(lang);
 const h = x(lang).hole;
 const words = (p: Post) => new Set(`${p.data.title} ${p.data.hook}`.toLowerCase().match(/[\p{L}]{5,}/gu) ?? []);
 const mine = words(post);
-const seed = [...post.data.translationKey].reduce((s, c) => (s * 31 + c.charCodeAt(0)) >>> 0, 7);
+const hash = (s: string, h = 7) => [...s].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, h);
+const seed = hash(post.data.translationKey);
 const scored = others
-  .map((p, k) => {
+  .map((p) => {
     const shared = [...words(p)].filter((w) => mine.has(w)).length;
-    // Gleiche Kategorie zählt am meisten, gemeinsame Wörter danach; der Rest mischt fest pro Fakt.
-    const score = (p.data.category === post.data.category ? 3 : 0) + Math.min(shared, 3) + ((seed + k * 7919) % 97) / 100;
+    // Gleiche Kategorie zählt am meisten, gemeinsame Wörter danach; der Rest mischt fest pro Fakt-Paar.
+    // Der Zufall hängt an beiden Schlüsseln, nicht an der Position in der Liste: Sonst verschiebt jeder neue Fakt
+    // die Türen auf fast allen Seiten, und jeder Upload muss die halbe Seite neu übertragen.
+    const score = (p.data.category === post.data.category ? 3 : 0) + Math.min(shared, 3) + (hash(p.data.translationKey, seed) % 97) / 100;
     return { p, score };
   })
   .sort((a, b) => b.score - a.score);

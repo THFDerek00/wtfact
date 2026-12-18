@@ -7,14 +7,13 @@ import PageFlow from '../components/PageFlow.astro';
 import { SITE, type Lang } from '../config';
 import { t, catsPath, chartsPath, quizPath } from '../i18n/ui';
 import { x, gamesPath, mePath, numberPath, youPath, giftsPath, jumperPath } from '../i18n/extras';
-import { postsFor, postUrl } from '../lib';
 import FestDeco from '../components/FestDeco.astro';
 import { holidayOn, festOfHoliday } from '../data/holidays';
 import { berlinDay } from '../week';
 import XmasLights from '../components/xmas/XmasLights.astro';
 import XmasHat from '../components/xmas/XmasHat.astro';
 import XmasDrift from '../components/xmas/XmasDrift.astro';
-import { inSeason, doorOf } from '../data/advent';
+import { inSeason } from '../data/advent';
 import { inSpooky, PUMPKIN_TOTAL } from '../data/halloween';
 import { ht } from '../i18n/halloween';
 import PumpkinLights from '../components/halloween/PumpkinLights.astro';
@@ -52,7 +51,8 @@ const season = inSeason(today);
 // Gruselwoche vom 24. bis 31.10. (Wunsch von Eric, 2026-10-21, src/data/halloween.ts): data-season='halloween'.
 const spooky = inSpooky(today);
 const hw = ht(lang);
-const door = season ? doorOf(today) : 0;
+// Türchen-Nummer (data-door) setzt nur der Browser (Skript im <head>, src/scripts/xmas.ts). Beim Bauen gesetzt, würde
+// sie jeden Tag alle Seiten ändern und den Upload aufblähen.
 const xa = at(lang);
 const ui = t(lang);
 // Browser-Tab zeigt immer nur den Namen; og:title und Beschreibung bleiben aussagekräftig
@@ -60,8 +60,6 @@ const desc = description ?? ui.tagline;
 const canonical = new URL(Astro.url.pathname, Astro.site);
 const other: Lang = lang === 'de' ? 'en' : 'de';
 const otherUrl = altUrl ?? `/${other}/`;
-// Für „Überrasch mich“: alle Beitrags-URLs dieser Sprache
-const allUrls = (await postsFor(lang)).map(postUrl);
 // Hauptmenü: oben auf breiten Bildschirmen, als Leiste unten am Handy (gleiche Ziele, kurze Namen).
 // Jeder Punkt führt auf eine eigene Seite (kein Springen innerhalb der Startseite), der aktive Bereich ist markiert.
 const path = Astro.url.pathname;
@@ -77,7 +75,7 @@ const nav = [
 ].map((n) => ({ ...n, current: section ? section === n.id : n.id === 'facts' ? path === n.href : [n.href, ...n.also].some((h) => path.startsWith(h)) }));
 ---
 <!doctype html>
-<html lang={lang} data-season={season ? 'xmas' : spooky ? 'halloween' : undefined} data-door={door || undefined}>
+<html lang={lang} data-season={season ? 'xmas' : spooky ? 'halloween' : undefined}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -146,9 +144,9 @@ const nav = [
             <span class="sr-only" data-h-count={hw.counter}>{hw.counter.replace('{n}', '0').replace('{total}', String(PUMPKIN_TOTAL))}</span>
           </a>
           <a class="btn door-btn" href={adventPath(lang)} data-x-door-link aria-label={xa.name}>
-            <span aria-hidden="true">🎁</span><span class="label">{xa.doorShort}</span> <b data-x-door-no>{door || 1}</b>
+            <span aria-hidden="true">🎁</span><span class="label">{xa.doorShort}</span> <b data-x-door-no></b>
           </a>
-          <button class="btn btn--pink surprise" type="button" data-surprise={JSON.stringify(allUrls)} aria-label={ui.surprise}>
+          <button class="btn btn--pink surprise" type="button" data-surprise={`/${lang}/urls.json`} aria-label={ui.surprise}>
             <Icon name="dices" /><span class="label" aria-hidden="true">{ui.surprise}</span>
           </button>
           <button class="chip theme" type="button" data-theme-toggle aria-pressed="false" aria-label={ui.darkMode} title={ui.darkMode}>
@@ -264,9 +262,12 @@ const nav = [
       system.addEventListener('change', syncTheme);
       syncTheme();
       document.querySelectorAll<HTMLElement>('[data-surprise]').forEach((el) =>
-        el.addEventListener('click', () => {
-          const urls: string[] = JSON.parse(el.dataset.surprise ?? '[]').filter((u: string) => u !== location.pathname);
-          if (urls.length) location.href = urls[Math.floor(Math.random() * urls.length)];
+        el.addEventListener('click', async () => {
+          try {
+            const all: string[] = await (await fetch(el.dataset.surprise!)).json();
+            const urls = all.filter((u) => u !== location.pathname);
+            if (urls.length) location.href = urls[Math.floor(Math.random() * urls.length)];
+          } catch { /* offline: dann bleibt man eben hier */ }
         }),
       );
     </script>

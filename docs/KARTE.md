@@ -59,7 +59,7 @@ steuerung/           PHP-Teil des Dashboards (steuerung.wtfact.xyz)
 | Spiele / Ich / Geschenke | `de/spiele.astro`, `de/ich.astro`, `de/geschenke.astro` (+ `en/games`, `en/me`, `en/gifts`) → `components/pages/*` |
 | Gold-Fakt-Seite | `[lang]/science-jumper/[id].astro` |
 | Über, Impressum, Datenschutz, Korrekturen | `[lang]/about.astro`, `impressum.astro`, `datenschutz.astro`, `korrekturen.astro` |
-| RSS / JSON | `[lang]/rss.xml.ts`, `facts.json.ts`, `fest.json.ts` (Feiertage/Saisontage fürs Dashboard), `quiz.json.ts` |
+| RSS / JSON | `[lang]/rss.xml.ts`, `[lang]/urls.json.ts` (Adressen für „Überrasch mich“), `facts.json.ts`, `fest.json.ts` (Feiertage/Saisontage fürs Dashboard), `quiz.json.ts` |
 | Dashboard-Oberfläche | `steuerung/index.astro` |
 | Weiterleitungen alter Adressen | `astro.config.mjs` (`redirects`) |
 
@@ -101,7 +101,7 @@ steuerung/           PHP-Teil des Dashboards (steuerung.wtfact.xyz)
 | `check-slots.mjs` | `SLOT_TIMES` gleich in `src/config.ts`, `steuerung/lib/bootstrap.php`, `deploy.yml` |
 | `check-quiz.mjs`, `check-gifts.mjs` | Quizfragen, Geschenkfinder |
 | `bundle-steuerung.mjs` | packt Dashboard nach `dist-steuerung/` |
-| `deploy-plan.mjs` | Upload-Plan (nur geänderte Dateien, `.deploy-manifest.json`) |
+| `deploy-plan.mjs` | Upload-Plan (nur geänderte Dateien, `.deploy-manifest.json`, auf mehrere Verbindungen verteilt) |
 
 ## Server-Teile (PHP)
 
