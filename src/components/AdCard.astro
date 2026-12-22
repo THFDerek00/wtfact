@@ -13,7 +13,7 @@ import FestDeco from './FestDeco.astro';
 import { productArt } from '../product-art';
 interface Props {
   lang: Lang;
-  product: { name: string; query: string; why: string };
+  product: { name: string; query: string; why: string; asin?: string; img?: string };
   category: Category;
   factKey: string;
   factTitle: string;
@@ -25,13 +25,13 @@ const fest = festOf(category, '');
 const deco = ['gift', 'sparkle', ...(fest?.deco ?? []).slice(0, 2)];
 ---
 <a
-  class="pickcard fest-sky" data-fest={fest?.theme} href={amazonUrl(lang, product.query)} rel="sponsored nofollow noopener" target="_blank"
+  class="pickcard fest-sky" data-fest={fest?.theme} href={amazonUrl(lang, product.query, product.asin)} rel="sponsored nofollow noopener" target="_blank"
   data-umami-event="amazon" data-umami-event-fact={factKey} data-umami-event-place="home"
 >
   <span class="stage" aria-hidden="true">
     <FestDeco deco={deco} />
-    <span class="big">{art.main}</span>
-    {art.topic && <span class="topic">{art.topic}</span>}
+    {product.img ? <img class="photo" src={product.img} alt="" loading="lazy" referrerpolicy="no-referrer" /> : <span class="big">{art.main}</span>}
+    {!product.img && art.topic && <span class="topic">{art.topic}</span>}
   </span>
   <span class="panel">
     <span class="sticker">{ui.adLabel}</span>
@@ -56,6 +56,7 @@ const deco = ['gift', 'sparkle', ...(fest?.deco ?? []).slice(0, 2)];
     background: radial-gradient(circle closest-side, color-mix(in srgb, var(--fest-a) 55%, transparent), transparent);
   }
   .big { position: relative; font-size: var(--fs-emoji-2xl); line-height: 1; transform: rotate(-8deg); filter: var(--emoji-shadow); transition: transform var(--dur) var(--ease-pop); }
+  .photo { position: relative; width: 60%; max-height: 14rem; object-fit: contain; padding: var(--space-3); border-radius: var(--radius-md); background: var(--surface); }
   .pickcard:hover .big { transform: rotate(6deg) scale(1.08); }
   .topic {
     position: absolute; right: 14%; top: 14%; display: grid; place-items: center; width: var(--space-11); aspect-ratio: 1;

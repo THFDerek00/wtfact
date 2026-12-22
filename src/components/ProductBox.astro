@@ -16,10 +16,12 @@ import FestIcon from './FestIcon.astro';
 // Strahlen hinter jedem Stück und der Feiertags-Grafik am Titel. Kennzeichnung als Werbung bleibt gleich.
 // wide: über die ganze Seitenbreite und größer, am Ende der Faktseite (Wunsch von Eric, 2026-10-10).
 // heading/intro: eigene Überschrift und Einleitung, z. B. auf den Themenseiten (src/components/pages/TopicPage.astro).
-interface Props { lang: Lang; products: { name: string; query: string; why: string }[]; category: Category; factKey: string; wide?: boolean; fest?: { name: string; icon: string }; heading?: string; intro?: string }
+type Product = { name: string; query: string; why: string; asin?: string; img?: string };
+interface Props { lang: Lang; products: Product[]; category: Category; factKey: string; wide?: boolean; fest?: { name: string; icon: string }; heading?: string; intro?: string }
 const { lang, products, category, factKey, wide = false, fest, heading, intro } = Astro.props;
 const ui = t(lang);
 const host = SITE.amazon[lang].host.replace(/^www\./, '');
+const [main, ...rest] = products;
 ---
 {products.length > 0 && (
   <aside class:list={['card', 'shop', wide && 'shop--wide', fest && 'shop--fest']} id="passend" aria-labelledby="shop-title">
@@ -29,31 +31,49 @@ const host = SITE.amazon[lang].host.replace(/^www\./, '');
       <span class="pick-label">{ui.adLabel}</span>
     </div>
     <p class="intro">{fest ? ui.fest.picksIntro : intro ?? ui.productsIntro}</p>
-    <ul class="grid" data-count={products.length}>
-      {products.map((p) => { const art = productArt(p.name); return (
-        <li>
-          <a class="prod" href={amazonUrl(lang, p.query)} rel="sponsored nofollow noopener" target="_blank"
-            data-umami-event="amazon" data-umami-event-fact={factKey} data-umami-event-place="box">
-            <span class:list={['art', !fest && `cat-${category}`]} aria-hidden="true">
-              <span class="emoji">{art.main}</span>
-              {art.topic && <span class="topic">{art.topic}</span>}
-              <span class="host">{host}</span>
-            </span>
-            <span class="body">
-              <strong class="name">{p.name}</strong>
-              <span class="why">{p.why}</span>
-              <span class:list={['btn', fest ? 'btn--fest' : 'btn--orange', 'cta']}>{ui.productsCta} <Icon name="external-link" /></span>
-            </span>
-          </a>
-        </li>
-      ); })}
-    </ul>
+    <!-- Seit 2026-12-22: ein Hauptprodukt groß, die anderen als schmale Zeilen darunter. Eine klare Wahl wird öfter
+         geklickt als zwei gleich große Kacheln. Mit Produktnummer (db/amazon.json) geht der Link direkt aufs Produkt. -->
+    {main && (() => { const art = productArt(main.name); return (
+      <a class="prod prod--main" href={amazonUrl(lang, main.query, main.asin)} rel="sponsored nofollow noopener" target="_blank"
+        data-umami-event="amazon" data-umami-event-fact={factKey} data-umami-event-place="box" data-umami-event-pos="1">
+        <span class:list={['art', !fest && `cat-${category}`, main.img && 'art--photo']} aria-hidden="true">
+          {main.img ? <img src={main.img} alt="" loading="lazy" referrerpolicy="no-referrer" /> : <span class="emoji">{art.main}</span>}
+          {!main.img && art.topic && <span class="topic">{art.topic}</span>}
+          <span class="host">{host}</span>
+        </span>
+        <span class="body">
+          <span class="fits">{ui.productsFits}</span>
+          <strong class="name">{main.name}</strong>
+          <span class="why">{main.why}</span>
+          <span class:list={['btn', fest ? 'btn--fest' : 'btn--orange', 'cta']}>{ui.productsPriceCta} <Icon name="external-link" /></span>
+        </span>
+      </a>
+    ); })()}
+    {rest.length > 0 && (
+      <ul class="also" aria-label={ui.productsAlso}>
+        {rest.map((p, k) => { const art = productArt(p.name); return (
+          <li>
+            <a class="prod prod--small" href={amazonUrl(lang, p.query, p.asin)} rel="sponsored nofollow noopener" target="_blank"
+              data-umami-event="amazon" data-umami-event-fact={factKey} data-umami-event-place="box" data-umami-event-pos={String(k + 2)}>
+              <span class:list={['art', !fest && `cat-${category}`, p.img && 'art--photo']} aria-hidden="true">{p.img ? <img src={p.img} alt="" loading="lazy" referrerpolicy="no-referrer" /> : <span class="emoji">{art.main}</span>}</span>
+              <span class="body"><strong class="name">{p.name}</strong><span class="why">{p.why}</span></span>
+              <span class="go">{ui.productsCta} <Icon name="external-link" /></span>
+            </a>
+          </li>
+        ); })}
+      </ul>
+    )}
     <p class="more"><a href={giftsPath(lang)}>🎁 {x(lang).gifts.moreLink}</a></p>
     <p class="fineprint">{ui.affiliateShort}</p>
   </aside>
 )}
 
 <style>
+  /* Überschrift wie überall auf hellen Karten (gelb mit Kontur), auch wenn die Box in einem gelben Abschnitt steht.
+     Vorher erbte sie die helle Füllung des Abschnitts und war weiß auf weiß kaum lesbar (2026-12-22). */
+  .shop:not(.shop--fest) { --headline-fill: var(--yellow); }
+  h2 :global(.icon) { color: var(--ink); }
+  .shop--fest h2 :global(.icon) { color: inherit; }
   .shop { position: relative; color: var(--ink); padding: var(--space-6); margin: var(--space-9) 0; box-shadow: var(--shadow-lg); scroll-margin-top: var(--space-12); }
   /* Kennzeichnung bleibt groß und kontraststark, nicht versteckt */
   .head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-4); }
@@ -69,24 +89,17 @@ const host = SITE.amazon[lang].host.replace(/^www\./, '');
   .more { margin: var(--space-5) 0 0; font-family: var(--font-display); font-weight: 800; }
   .more a { text-decoration-thickness: var(--bw-sm); }
 
-  .grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: var(--space-5); }
-  .grid[data-count='1'] { grid-template-columns: minmax(0, 1fr); }
-  .grid li { display: flex; }
-
-  /* Ganze Kachel ist der Link: Bildfläche in Kategoriefarbe, Name, warum es passt, Knopf */
+  /* Hauptprodukt: Bildfläche links, Text rechts, ganze Kachel ist der Link */
   .prod {
-    display: flex; flex-direction: column; width: 100%; overflow: hidden; text-decoration: none; color: var(--ink);
+    display: flex; width: 100%; overflow: hidden; text-decoration: none; color: var(--ink);
     background: var(--surface); border: var(--bw) solid var(--line); border-radius: var(--radius-md); box-shadow: var(--shadow-md);
     transition: transform var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
   }
-  .grid[data-count='1'] .prod { flex-direction: row; }
   .prod:hover { transform: translate(-3px, -3px) rotate(-0.5deg); box-shadow: var(--shadow-xl); }
   .prod:active { transform: translate(2px, 2px); box-shadow: var(--shadow-xs); }
-  .art {
-    position: relative; display: grid; place-items: center; min-height: 120px;
-    border-bottom: var(--bw) solid var(--line);
-  }
-  .grid[data-count='1'] .art { flex: 0 0 160px; border-bottom: 0; border-right: var(--bw) solid var(--line); }
+  .art { position: relative; display: grid; place-items: center; flex: 0 0 200px; min-height: 180px; border-right: var(--bw) solid var(--line); }
+  .art--photo { background: var(--surface); }
+  .art img { width: 82%; height: 82%; max-height: 220px; object-fit: contain; }
   .emoji { font-size: var(--fs-emoji-md); line-height: 1; transform: rotate(-8deg); filter: var(--emoji-shadow); transition: transform var(--dur) var(--ease-pop); }
   .prod:hover .emoji { transform: rotate(8deg) scale(1.15); }
   /* Thema eines Buchs oder Films als runder Aufkleber oben rechts */
@@ -101,31 +114,44 @@ const host = SITE.amazon[lang].host.replace(/^www\./, '');
     padding: 0 var(--space-2); border-radius: var(--radius-sm); background: var(--night); color: var(--on-night);
     font-family: var(--font-display); font-size: var(--fs-xs); font-weight: 700;
   }
-  .body { display: flex; flex-direction: column; gap: var(--space-2); flex: 1; padding: var(--space-4) var(--space-5) var(--space-5); }
+  .body { display: flex; flex-direction: column; gap: var(--space-2); flex: 1; min-width: 0; padding: var(--space-5); }
+  .fits { font-family: var(--font-display); font-size: var(--fs-sm); font-weight: 800; color: var(--pink-text); }
   .name { font-family: var(--font-display); font-size: var(--fs-xl); line-height: 1.15; letter-spacing: -0.01em; overflow-wrap: break-word; hyphens: auto; }
   .why { font-size: var(--fs-md); color: var(--muted); }
   .cta { align-self: flex-start; margin-top: auto; }
   .prod:hover .cta { box-shadow: var(--shadow-lg); transform: translate(-2px, -2px); }
 
+  /* Weitere Produkte: schmale Zeilen mit kleinem Bild */
+  .also { list-style: none; margin: var(--space-4) 0 0; padding: var(--space-4) 0 0; border-top: var(--bw-sm) dashed var(--line); display: grid; gap: var(--space-3); }
+  .prod--small { align-items: center; box-shadow: var(--shadow-xs); }
+  .prod--small .art { flex: 0 0 80px; min-height: 80px; align-self: stretch; }
+  .prod--small .emoji { font-size: var(--fs-emoji-sm); }
+  .prod--small .body { padding: var(--space-3) var(--space-4); gap: var(--space-1); }
+  .prod--small .name { font-size: var(--fs-lg); }
+  .prod--small .why { font-size: var(--fs-sm); }
+  .go { display: inline-flex; align-items: center; gap: var(--space-1); flex: 0 0 auto; padding-right: var(--space-4); font-family: var(--font-display); font-size: var(--fs-sm); font-weight: 800; }
+
   .fineprint { margin: var(--space-5) 0 0; font-size: var(--fs-xs); color: var(--muted); }
 
-  /* Breite Fassung am Ende der Faktseite: größere Bildflächen und Schrift */
+  /* Breite Fassung am Ende der Faktseite: größere Bildfläche und Schrift */
   .shop--wide { margin: 0; padding: var(--space-8); border-width: var(--bw-strong); box-shadow: var(--shadow-2xl); }
   .shop--wide h2 { font-size: var(--fs-display-sm); }
   .shop--wide .intro { font-size: var(--fs-lg); }
-  .shop--wide .grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: var(--space-8); }
-  .shop--wide .grid[data-count='1'] { grid-template-columns: minmax(0, 1fr); }
-  .shop--wide .prod { flex-direction: row; border-width: var(--bw-strong); box-shadow: var(--shadow-lg); }
-  .shop--wide .art { flex: 0 0 42%; min-height: 15rem; border-bottom: 0; border-right: var(--bw-strong) solid var(--line); }
-  .shop--wide .emoji { font-size: var(--fs-emoji-xl); }
-  .shop--wide .body { padding: var(--space-6); gap: var(--space-3); }
-  .shop--wide .name { font-size: var(--fs-2xl); }
-  .shop--wide .why { font-size: var(--fs-base); }
+  .shop--wide .prod--main { border-width: var(--bw-strong); box-shadow: var(--shadow-lg); }
+  .shop--wide .prod--main .art { flex-basis: 34%; min-height: 16rem; border-right-width: var(--bw-strong); }
+  .shop--wide .prod--main .emoji { font-size: var(--fs-emoji-xl); }
+  .shop--wide .prod--main .body { padding: var(--space-7); gap: var(--space-3); }
+  .shop--wide .prod--main .name { font-size: var(--fs-2xl); }
+  .shop--wide .prod--main .why { font-size: var(--fs-base); }
   .shop--wide .pick-label { font-size: var(--fs-md); }
   @media (max-width: 760px) {
     .shop--wide { padding: var(--space-5); }
-    .shop--wide .prod { flex-direction: column; }
-    .shop--wide .art { flex-basis: auto; min-height: 10rem; border-right: 0; border-bottom: var(--bw-strong) solid var(--line); }
+  }
+  @media (max-width: 560px) {
+    .prod--main { flex-direction: column; }
+    .prod--main .art, .shop--wide .prod--main .art { flex-basis: auto; min-height: 10rem; border-right: 0; border-bottom: var(--bw-strong) solid var(--line); }
+    .cta { align-self: stretch; justify-content: center; }
+    .go { display: none; }
   }
 
   /* Feiertag: dunkle Karte mit Rahmen und Schatten in den Farben des Fests, Strahlen hinter den Stücken */
@@ -147,9 +173,4 @@ const host = SITE.amazon[lang].host.replace(/^www\./, '');
   @keyframes fest-spin { to { transform: rotate(1turn); } }
   @media (prefers-reduced-motion: reduce) { .shop--fest .art::before { animation: none; } }
 
-  @media (max-width: 560px) {
-    .grid[data-count='1'] .prod { flex-direction: column; }
-    .grid[data-count='1'] .art { flex-basis: auto; border-right: 0; border-bottom: var(--bw) solid var(--line); }
-    .cta { align-self: stretch; }
-  }
 </style>

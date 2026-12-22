@@ -621,6 +621,7 @@
   --bleed: clamp(28px, 5vw, 88px); /* so weit ragen Zahlen und Karten in den Nachbarabschnitt */
   --fs-mega: clamp(96px, 21vw, 340px); /* Wochentag im Kopf, große Zahl beim Fakt des Tages */
   --fs-huge: clamp(72px, 13vw, 200px);
+  --fs-dayword: clamp(60px, 12vw, 190px); /* Wochentag im Kopf der Startseite, seit 2026-12-22 kleiner (Wunsch von Eric) */
   --fs-display-2xl: clamp(40px, 7vw, 96px);
   --stroke-mega: clamp(4px, 0.6vw, 9px); /* Kontur der Riesenzahlen, damit sie auf jeder Fläche lesbar bleiben */
   --shift-mega: clamp(3px, 0.4vw, 6px); /* Versatz des farbigen Schattens hinter Riesenwörtern und -zahlen: liegt dicht an der Kontur */

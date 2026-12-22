@@ -1,0 +1,143 @@
+---
+// Suche (Wunsch von Eric, 2026-12-22, Plan Phase 4): /de/suche/ und /en/search/. Der Index entsteht beim Bauen mit
+// Pagefind (package.json „build“: pagefind --site dist) und liegt statisch unter /pagefind/, kein Server nötig.
+// Indexiert werden nur Faktseiten (data-pagefind-body in src/pages/[lang]/[...slug].astro), je Sprache ein eigener Index.
+// ?q=… in der Adresse füllt das Feld (für die Suchbox bei Google, WebSite-Daten auf der Startseite).
+import Base from '../../layouts/Base.astro';
+import FestDeco from '../FestDeco.astro';
+import Icon from '../Icon.astro';
+import type { Lang } from '../../config';
+import { SITE } from '../../config';
+import { t, searchPath } from '../../i18n/ui';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const ui = t(lang);
+const s = ui.search;
+const other: Lang = lang === 'de' ? 'en' : 'de';
+---
+<Base lang={lang} title={s.title} description={s.description} docTitle={`${s.title} | ${SITE.name}`} altUrl={searchPath(other)} section="cats">
+  <section class="sec fest-sky qhero" data-fest="fest">
+    <FestDeco deco={['question', 'sparkle', 'star', 'bolt']} size="lg" />
+    <div class="wrap">
+      <h1 class="word">{s.title}</h1>
+      <form class="box" role="search" data-search data-hits={s.hits(9001)} data-hit1={s.hits(1)} data-offline={s.offline} data-lang={lang} action={searchPath(lang)}>
+        <label class="sr-only" for="q">{s.label}</label>
+        <Icon name="search" />
+        <input id="q" name="q" type="search" placeholder={s.placeholder} autocomplete="off" enterkeyhint="search" autofocus />
+      </form>
+      <p class="ideas"><span>{s.ideas}:</span> {s.words.map((w) => <button type="button" class="chip idea" data-idea>{w}</button>)}</p>
+    </div>
+  </section>
+  <section class="sec sec--paper res" data-edge>
+    <div class="wrap">
+      <p class="count" data-count aria-live="polite"></p>
+      <ol class="hits" data-results></ol>
+      <div class="none" data-none hidden>
+        <p>{s.none}</p>
+        <button class="btn btn--pink" type="button" data-surprise={`/${lang}/urls.json`}><Icon name="dices" /> {ui.surprise}</button>
+      </div>
+    </div>
+  </section>
+</Base>
+
+<script>
+  type Hit = { url: string; meta: { title?: string; emoji?: string; cat?: string }; excerpt: string };
+  const form = document.querySelector<HTMLFormElement>('[data-search]');
+  if (form) {
+    const input = form.querySelector<HTMLInputElement>('input')!;
+    const list = document.querySelector<HTMLElement>('[data-results]')!;
+    const count = document.querySelector<HTMLElement>('[data-count]')!;
+    const none = document.querySelector<HTMLElement>('[data-none]')!;
+    let pf: any = null;
+    const load = async () => {
+      if (pf) return pf;
+      try {
+        const url = '/pagefind/pagefind.js';
+        pf = await import(/* @vite-ignore */ url);
+        await pf.options({ excerptLength: 22 });
+        pf.init();
+      } catch {
+        count.textContent = form.dataset.offline!;
+      }
+      return pf;
+    };
+    let run = 0;
+    const search = async (q: string) => {
+      const mine = ++run;
+      const url = new URL(location.href);
+      if (q) url.searchParams.set('q', q); else url.searchParams.delete('q');
+      history.replaceState(null, '', url);
+      if (!q.trim()) { list.replaceChildren(); count.textContent = ''; none.hidden = true; return; }
+      const p = await load();
+      if (!p) return;
+      const r = await p.debouncedSearch(q, {}, 200);
+      if (!r || mine !== run) return;
+      const data: Hit[] = await Promise.all(r.results.slice(0, 30).map((x: any) => x.data()));
+      if (mine !== run) return;
+      count.textContent = r.results.length === 1 ? form.dataset.hit1! : form.dataset.hits!.replace('9001', String(r.results.length));
+      none.hidden = r.results.length > 0;
+      list.replaceChildren(...data.map((h) => {
+        const li = document.createElement('li');
+        const a = document.createElement('a');
+        a.className = 'hit card';
+        a.href = h.url.replace(/\.html$/, '/').replace(/\/index\/$/, '/');
+        const em = document.createElement('span');
+        em.className = `h-emoji cat-${h.meta.cat ?? ''}`;
+        em.setAttribute('aria-hidden', 'true');
+        em.textContent = h.meta.emoji ?? '🤯';
+        const tx = document.createElement('span');
+        tx.className = 'h-text';
+        const tt = document.createElement('span');
+        tt.className = 'h-title';
+        tt.textContent = h.meta.title ?? '';
+        const ex = document.createElement('span');
+        ex.className = 'h-ex';
+        ex.innerHTML = h.excerpt; // Pagefind liefert nur Text mit <mark>
+        tx.append(tt, ex);
+        a.append(em, tx);
+        li.append(a);
+        return li;
+      }));
+    };
+    form.addEventListener('submit', (e) => { e.preventDefault(); search(input.value); });
+    input.addEventListener('input', () => search(input.value));
+    input.addEventListener('focus', load, { once: true });
+    document.querySelectorAll<HTMLButtonElement>('[data-idea]').forEach((b) => b.addEventListener('click', () => {
+      input.value = b.textContent ?? '';
+      search(input.value);
+    }));
+    const q = new URL(location.href).searchParams.get('q');
+    if (q) { input.value = q; search(q); }
+  }
+</script>
+
+<style>
+  .qhero { position: relative; padding: var(--space-10) 0 calc(var(--space-12) + var(--bleed)); overflow: clip; }
+  .qhero > .wrap { position: relative; z-index: 1; }
+  .word { margin: 0; font-size: var(--fs-display-xl); line-height: 1.05; }
+  .box {
+    display: flex; align-items: center; gap: var(--space-3); max-width: 40rem; margin-top: var(--space-7); padding: 0 var(--space-5);
+    background: var(--surface); color: var(--ink); border: var(--bw-strong) solid var(--on-accent); border-radius: var(--radius-pill);
+    box-shadow: var(--space-2) var(--space-2) 0 var(--fest-a);
+  }
+  .box :global(.icon) { flex: 0 0 auto; width: var(--fs-xl); height: var(--fs-xl); }
+  .box input { flex: 1; min-width: 0; min-height: var(--space-12); border: 0; background: none; color: inherit; font: inherit; font-size: var(--fs-xl); font-weight: 600; outline: none; }
+  .box:focus-within { outline: var(--bw-strong) solid var(--fest-a); outline-offset: var(--space-1); }
+  .ideas { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin: var(--space-5) 0 0; font-weight: 700; }
+  .idea { cursor: pointer; background: var(--night); color: var(--on-night); border-color: var(--on-night); }
+  .idea:hover { background: var(--fest-a); color: var(--on-accent); border-color: var(--on-accent); }
+  .res { min-height: 40vh; padding-block: calc(var(--space-12) + var(--space-4)) calc(var(--space-12) + var(--space-8)); }
+  .count { margin: 0 0 var(--space-5); font-family: var(--font-display); font-weight: 800; font-size: var(--fs-lg); }
+  .count:empty { display: none; }
+  .hits { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-4); max-width: 52rem; }
+  .hits :global(.hit) { display: flex; align-items: flex-start; gap: var(--space-4); padding: var(--space-4) var(--space-5); color: var(--ink); text-decoration: none; transition: transform var(--dur) var(--ease); }
+  .hits :global(.hit:hover) { transform: translate(-2px, -2px); }
+  .hits :global(.h-emoji) { display: grid; place-items: center; flex: 0 0 auto; width: var(--space-11); aspect-ratio: 1; border: var(--bw-sm) solid var(--line); border-radius: var(--radius-sm); font-size: var(--fs-xl); }
+  .hits :global(.h-text) { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; }
+  .hits :global(.h-title) { font-family: var(--font-display); font-weight: 800; font-size: var(--fs-lg); line-height: 1.2; }
+  .hits :global(.h-ex) { color: var(--muted); font-size: var(--fs-md); }
+  .hits :global(mark) { background: var(--yellow); color: var(--on-accent); padding: 0 var(--space-1); border-radius: var(--radius-sm); }
+  .none { display: grid; gap: var(--space-4); justify-items: start; }
+  .none[hidden] { display: none; }
+  @media (max-width: 760px) { .word { font-size: var(--fs-display-lg); } .box input { font-size: var(--fs-lg); } }
+</style>

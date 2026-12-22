@@ -6,7 +6,8 @@ import { render } from 'astro:content';
 import Base from '../../layouts/Base.astro';
 import ProductBox from '../../components/ProductBox.astro';
 import ProductTeaser from '../../components/ProductTeaser.astro';
-import ShareBar from '../../components/ShareBar.astro';
+import FactActions from '../../components/FactActions.astro';
+import NextBar from '../../components/NextBar.astro';
 import NewBadge from '../../components/NewBadge.astro';
 import Thumbs from '../../components/Thumbs.astro';
 import Icon from '../../components/Icon.astro';
@@ -18,10 +19,13 @@ import Pumpkin from '../../components/halloween/Pumpkin.astro';
 import { ht } from '../../i18n/halloween';
 import { giftsPath } from '../../i18n/extras';
 import { at, adventPath } from '../../i18n/advent';
-import { LANGS } from '../../config';
+import { LANGS, SITE } from '../../config';
+import { berlinDay } from '../../week';
 import { t, dateFmt } from '../../i18n/ui';
-import { postsFor, langOf, slugOf, postUrl, translationOf, readingMinutes, factNumber, bigNumber, guessFor, festFor, topicOfCategory, type Post } from '../../lib';
+import { seriesFor, postsFor, langOf, slugOf, postUrl, translationOf, readingMinutes, factNumber, bigNumber, guessFor, festFor, topicOfCategory, type Post } from '../../lib';
 import { topicPath } from '../../data/topics';
+import { seriesPath } from '../../data/series';
+import { st } from '../../i18n/series';
 import { ogPath } from '../../og';
 
 export async function getStaticPaths() {
@@ -40,6 +44,11 @@ const i = all.findIndex((p) => p.id === post.id);
 // Nächster Fakt = der davor veröffentlichte (beim ältesten wieder der neueste), so entsteht eine Kette.
 const next = all.length > 1 ? all[(i + 1) % all.length] : undefined;
 const others = all.filter((p) => p.id !== post.id);
+// Neue Fakten vom letzten Veröffentlichungstag (für „Heute 2 von 4 gelesen“ in NextBar.astro)
+// Gehört der Fakt zu einer Fakt-Reihe (src/data/series.ts)? Dann Hinweis mit Platz in der Reihe nach dem Text.
+const inSeries = (await seriesFor(lang)).map((x) => ({ ...x, pos: x.posts.findIndex((p) => p.id === post.id) + 1 })).find((x) => x.pos > 0);
+const lastDay = all[0] ? berlinDay(all[0].data.date) : '';
+const todayKeys = all.filter((p) => berlinDay(p.data.date) === lastDay).map((p) => p.data.translationKey);
 // Zwei Fakten neben dem Text: erst aus derselben Kategorie, sonst die nächsten.
 const side = [...others.filter((p) => p.data.category === d.category && p.id !== next?.id), ...others].filter((p, k, arr) => arr.indexOf(p) === k).slice(0, 2);
 const no = String(factNumber(post, all)).padStart(3, '0');
@@ -56,34 +65,66 @@ const xa = at(lang);
 // Die Kategorie oben führt seit 2026-11-12 auf die Themenseite (z. B. /de/fakten/weltall/), sonst wie bisher auf die gefilterte Startseite.
 const topic = await topicOfCategory(lang, d.category);
 const catHref = topic ? topicPath(lang, topic) : `/${lang}/?cat=${d.category}#facts`;
+// Strukturierte Daten für Google (2026-12-22): Artikel mit Datum, Bild und Quellen, dazu die Brotkrumen Start › Kategorie › Fakt.
+const abs = (path: string) => new URL(path, Astro.site).href;
+const org = { '@type': 'Organization', name: SITE.name, url: abs(`/${lang}/`), logo: abs('/icon-512.png') };
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'Article',
+    headline: d.title,
+    description: d.teaser,
+    inLanguage: lang,
+    datePublished: d.date.toISOString(),
+    dateModified: d.date.toISOString(),
+    image: [abs(ogPath(post))],
+    url: abs(postUrl(post)),
+    mainEntityOfPage: abs(postUrl(post)),
+    articleSection: ui.categories[d.category],
+    author: org,
+    publisher: org,
+    citation: d.sources.map((s) => ({ '@type': 'CreativeWork', name: s.label, url: s.url })),
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: SITE.name, item: abs(`/${lang}/`) },
+      { '@type': 'ListItem', position: 2, name: ui.categories[d.category], item: abs(catHref.split('#')[0]) },
+      { '@type': 'ListItem', position: 3, name: d.title, item: abs(postUrl(post)) },
+    ],
+  },
+];
 const tapeText = Array(Math.max(5, Math.ceil(400 / (tapeWord.length + 3)))).fill(tapeWord).join(' · ');
 ---
-<Base lang={lang} title={d.title} description={d.teaser} altUrl={alt ? postUrl(alt) : undefined} image={ogPath(post)} section="facts" fest={fest?.theme}>
+<Base lang={lang} title={d.title} description={d.teaser} altUrl={alt ? postUrl(alt) : undefined} image={ogPath(post)} section="facts" fest={fest?.theme} jsonLd={jsonLd}>
   <div class="progress" aria-hidden="true"><span></span></div>
 
   <section class:list={['sec', 'sec--night', 'fhero', fest && 'fest-sky']}>
     {fest && <FestDeco deco={fest.deco} size="lg" />}
     <div class="wrap poster">
       <a class="crumb" href={catHref}>{ui.categories[d.category]} <Icon name="chevron-right" /></a>
-      {!fest?.holiday && <span class:list={['slab', fest ? 'fest-a' : `cat-${d.category}`]} aria-hidden="true"><span>{d.emoji}</span></span>}
+      {/* Kachel mit dem Emoji nur neben einer großen Zahl; sonst steht das Emoji schon groß daneben (doppelt, Kritik 2026-12-22) */}
+      {!fest?.holiday && big && <span class:list={['slab', fest ? 'fest-a' : `cat-${d.category}`]} aria-hidden="true"><span>{d.emoji}</span></span>}
       {fest?.holiday
         ? <div class="fest-art bleed"><FestArt theme={fest.theme} emoji={fest.holiday.emoji} art={fest.holiday.art} /></div>
         : big
         ? <p class="mega big bleed" aria-hidden="true" data-len={Math.min(big.show.length, 8)}>{big.show}{big.below && <span class="unit">{big.below}</span>}</p>
         : <p class="big-emoji bleed" aria-hidden="true">{d.emoji}</p>}
-      <div class="card hcard bleed">
-        <span class="sticker">WTF?!</span>
+      <div class="card hcard bleed" data-pagefind-body>
+        <span hidden data-pagefind-meta="emoji">{d.emoji}</span><span hidden data-pagefind-meta="cat">{d.category}</span>
+        <span class="sticker" data-pagefind-ignore>WTF?!</span>
         <!-- Kürbisjagd in der Gruselwoche (src/data/halloween.ts): erscheint nur auf Fakten, bei denen gerade ein Kürbis sitzt -->
         <button type="button" class="h-hid" data-h-hidden data-h-jar={`/${lang}/#kuerbisse`} data-h-texts={JSON.stringify(ht(lang).pumpkin)} aria-label={ht(lang).pumpkin.label} hidden><Pumpkin /></button>
-        <div class="meta">
+        <div class="meta" data-pagefind-ignore>
           <span class:list={['chip', `cat-${d.category}`]}>{ui.categories[d.category]}</span>
           <span class="chip">{ui.factNo} #{no}</span>
           <NewBadge lang={lang} date={d.date} />
           {fest?.holiday && <span class="chip fest-chip">{ui.fest.on(fest.holiday[lang])}</span>}
         </div>
-        <h1>{d.title}</h1>
+        <h1 data-pagefind-meta="title">{d.title}</h1>
         <p class="hook" data-fact-key={d.translationKey}>{d.hook}</p>
-        <p class="info">{dateFmt(lang, d.date)} · {ui.readingTime(readingMinutes(post.body))} · <a href="#sources"><Icon name="badge-check" /> {ui.sourcesCount(d.sources.length)}</a></p>
+        <p class="info" data-pagefind-ignore>{dateFmt(lang, d.date)} · {ui.readingTime(readingMinutes(post.body))} · <a href="#sources"><Icon name="badge-check" /> {ui.sourcesCount(d.sources.length)}</a></p>
       </div>
     </div>
   </section>
@@ -111,7 +152,17 @@ const tapeText = Array(Math.max(5, Math.ceil(400 / (tapeWord.length + 3)))).fill
         <article class="paper" data-fact-key={d.translationKey}>
           <Thumbs lang={lang} factKey={d.translationKey} place="inline" />
           {d.products[0] && <ProductTeaser lang={lang} product={d.products[0]} category={d.category} place="inline" factKey={d.translationKey} />}
-          <div class="content"><Content /></div>
+          {/* Desktop: zweiter Werbeplatz im Text (rechts läuft schon das erste Produkt mit), sonst wieder das erste */}
+          {d.products[0] && <ProductTeaser lang={lang} product={d.products[1] ?? d.products[0]} category={d.category} place="inline-desk" factKey={d.translationKey} pos={d.products[1] ? 2 : 1} />}
+          <div class="content" data-pagefind-body><Content /></div>
+          {inSeries && (
+            <a class="in-series" href={seriesPath(lang, inSeries.series)}>
+              <span class="is-emoji" aria-hidden="true">{inSeries.series.emoji}</span>
+              <span><small>{st(lang).kicker} · {inSeries.pos} / {inSeries.posts.length}</small><b>{inSeries.series[lang].name}</b></span>
+              <Icon name="chevron-right" />
+            </a>
+          )}
+          <FactActions lang={lang} factKey={d.translationKey} url={postUrl(post)} title={d.title} emoji={d.emoji} category={d.category} image={ogPath(post)} />
           <!-- Wichtel des Tages (Adventskalender, src/data/advent.ts): erscheint nur auf der Seite, auf der er sich heute versteckt -->
           <button type="button" class="x-wi" data-x-wichtel data-cal={adventPath(lang)} data-caught={xa.wichtel.caught} data-gift={xa.wichtel.gift} aria-label={xa.wichtel.label} hidden>
             <Wichtel />
@@ -149,7 +200,6 @@ const tapeText = Array(Math.max(5, Math.ceil(400 / (tapeWord.length + 3)))).fill
       <div class="wrap">
         <h2>{fp.proofs}</h2>
         <ol class="srcs">{d.sources.map((s, k) => <li><b>{k + 1}</b><a href={s.url} rel="noopener" target="_blank">{s.label}</a></li>)}</ol>
-        <ShareBar lang={lang} title={d.title} />
       </div>
     </section>
   )}
@@ -171,6 +221,7 @@ const tapeText = Array(Math.max(5, Math.ceil(400 / (tapeWord.length + 3)))).fill
   </section>
 
   <RabbitHole lang={lang} post={post} others={others} />
+  {next && <NextBar lang={lang} next={next} day={lastDay} todayKeys={todayKeys} />}
 </Base>
 
 <script>
@@ -303,6 +354,16 @@ const tapeText = Array(Math.max(5, Math.ceil(400 / (tapeWord.length + 3)))).fill
   .x-gifts { margin: var(--space-6) 0 0; text-align: center; }
   .x-gifts .btn { background: var(--surface); color: var(--ink); }
 
+  .in-series {
+    display: flex; align-items: center; gap: var(--space-4); margin-top: var(--space-8); padding: var(--space-3) var(--space-5);
+    border: var(--bw) solid var(--line); border-radius: var(--radius-md); background: var(--yellow); color: var(--on-accent);
+    text-decoration: none; box-shadow: var(--shadow-sm); transition: transform var(--dur) var(--ease);
+  }
+  .in-series:hover { transform: translate(-2px, -2px); }
+  .in-series > span:nth-child(2) { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+  .in-series small { font-size: var(--fs-xs); font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; }
+  .in-series b { font-family: var(--font-display); font-size: var(--fs-lg); }
+  .is-emoji { font-size: var(--fs-2xl); }
   .progress { position: fixed; top: 0; left: 0; right: 0; height: var(--space-1); z-index: 6; pointer-events: none; }
   .progress span { display: block; height: 100%; background: var(--pink); transform-origin: left; transform: scaleX(0); }
 

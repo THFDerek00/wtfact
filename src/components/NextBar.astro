@@ -1,0 +1,86 @@
+---
+// „Nächster Fakt“ nach dem Lesen (Wunsch von Eric, 2026-12-22, Plan Phase 3): erscheint, sobald der Text zu etwa drei
+// Vierteln gelesen ist. Am Handy als Leiste über der Tableiste, am Desktop als Karte unten rechts. Darunter, wie viele der
+// neuen Fakten von heute schon gelesen sind (gelesen = src/scripts/fame.ts, gleiche Liste wie das Sammelalbum).
+import type { Lang } from '../config';
+import { t } from '../i18n/ui';
+import { postUrl, type Post } from '../lib';
+import Icon from './Icon.astro';
+interface Props { lang: Lang; next: Post; day: string; todayKeys: string[] }
+const { lang, next, day, todayKeys } = Astro.props;
+const fp = t(lang).factPage;
+---
+<aside class="nextbar" data-nextbar data-day={day} data-today={JSON.stringify(todayKeys)}
+  data-read={fp.readToday(9001, 9002)} data-all={fp.readAll} hidden>
+  <a class="nb-link" href={postUrl(next)} data-umami-event="next-fact">
+    <span class:list={['nb-emoji', `cat-${next.data.category}`]} aria-hidden="true">{next.data.emoji}</span>
+    <span class="nb-text">
+      <span class="nb-kicker">{fp.next} <Icon name="arrow-right" /></span>
+      <span class="nb-title">{next.data.title}</span>
+      <span class="nb-read" data-nb-read hidden></span>
+    </span>
+  </a>
+  <button class="nb-x" type="button" aria-label={fp.nextClose} data-nb-close><Icon name="x" /></button>
+</aside>
+
+<script>
+  import { readKeys } from '../scripts/fame';
+  import { berlinDay } from '../week';
+  const bar = document.querySelector<HTMLElement>('[data-nextbar]');
+  if (bar) {
+    const paper = document.querySelector<HTMLElement>('.paper');
+    let closed = false;
+    const check = () => {
+      if (closed || !paper) return;
+      const r = paper.getBoundingClientRect();
+      // sichtbar ab drei Vierteln des Textes, bis zum Ende der Seite
+      const show = r.top + r.height * 0.75 < innerHeight;
+      if (show && bar.hidden) {
+        bar.hidden = false;
+        requestAnimationFrame(() => bar.classList.add('in'));
+      } else if (!show && !bar.hidden) {
+        bar.classList.remove('in');
+        bar.hidden = true;
+      }
+    };
+    addEventListener('scroll', check, { passive: true });
+    check();
+    bar.querySelector('[data-nb-close]')!.addEventListener('click', () => {
+      closed = true;
+      bar.hidden = true;
+    });
+    // „Heute 2 von 4 neuen Fakten gelesen“ nur, wenn die Seite von heute ist (sonst zählt die Liste von gestern)
+    const today: string[] = JSON.parse(bar.dataset.today!);
+    if (bar.dataset.day === berlinDay() && today.length > 1) {
+      const read = readKeys();
+      const n = today.filter((k) => read.has(k)).length;
+      const out = bar.querySelector<HTMLElement>('[data-nb-read]')!;
+      out.textContent = n >= today.length ? bar.dataset.all! : bar.dataset.read!.replace('9001', String(n)).replace('9002', String(today.length));
+      out.hidden = false;
+    }
+  }
+</script>
+
+<style>
+  .nextbar {
+    position: fixed; right: var(--space-5); bottom: var(--space-5); z-index: 5; display: flex; align-items: stretch;
+    width: min(24rem, calc(100vw - 2 * var(--space-5)));
+    background: var(--night); color: var(--on-night); border: var(--bw-strong) solid var(--on-accent); border-radius: var(--radius-md);
+    box-shadow: var(--shadow-xl); transform: translateY(calc(100% + var(--space-6))); transition: transform var(--dur) var(--ease-pop);
+  }
+  .nextbar.in { transform: none; }
+  .nb-link { display: flex; align-items: center; gap: var(--space-3); flex: 1; min-width: 0; padding: var(--space-3) var(--space-4); color: inherit; text-decoration: none; }
+  .nb-emoji { display: grid; place-items: center; flex: 0 0 auto; width: var(--space-12); aspect-ratio: 1; border: var(--bw-sm) solid var(--on-accent); border-radius: var(--radius-sm); font-size: var(--fs-2xl); }
+  .nb-text { display: flex; flex-direction: column; min-width: 0; }
+  .nb-kicker { display: inline-flex; align-items: center; gap: var(--space-1); font-family: var(--font-display); font-size: var(--fs-xs); font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; color: var(--yellow); }
+  .nb-title { font-family: var(--font-display); font-weight: 700; font-size: var(--fs-md); line-height: 1.2; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .nb-read { margin-top: var(--space-1); font-size: var(--fs-xs); opacity: 0.8; }
+  .nb-link:hover .nb-title { text-decoration: underline; }
+  .nb-x { flex: 0 0 auto; padding: 0 var(--space-3); border: 0; background: none; color: inherit; cursor: pointer; opacity: 0.7; }
+  .nb-x:hover { opacity: 1; }
+  /* Handy und Tablet: volle Breite direkt über der Tableiste */
+  @media (max-width: 1060px) {
+    .nextbar { left: var(--space-2); right: var(--space-2); bottom: calc(var(--space-12) + env(safe-area-inset-bottom)); width: auto; }
+  }
+  @media (prefers-reduced-motion: reduce) { .nextbar { transition: none; } }
+</style>

@@ -1,0 +1,157 @@
+---
+// Eine Fakt-Reihe (Wunsch von Eric, 2026-12-22, Plan Phase 4): nummerierte, von Hand sortierte Liste aus
+// src/data/series.ts. Große Nummer, Emoji, Titel und Hook je Fakt; oben „x von y gelesen“ (gleiche Liste wie das Sammelalbum).
+import Base from '../../layouts/Base.astro';
+import FestDeco from '../FestDeco.astro';
+import Icon from '../Icon.astro';
+import type { Lang } from '../../config';
+import { SITE } from '../../config';
+import { t } from '../../i18n/ui';
+import { st } from '../../i18n/series';
+import { fillN, seriesPath, seriesHubPath, type Series } from '../../data/series';
+import { festOf } from '../../data/holidays';
+import { postUrl, seriesFor, type Post } from '../../lib';
+interface Props { lang: Lang; series: Series; posts: Post[] }
+const { lang, series, posts } = Astro.props;
+const ui = t(lang);
+const tx = st(lang);
+const other: Lang = lang === 'de' ? 'en' : 'de';
+const text = series[lang];
+const heading = fillN(text.heading, posts.length);
+const description = fillN(text.description, posts.length);
+const theme = series.theme ?? festOf(series.color, '')?.theme;
+const more = (await seriesFor(lang)).filter((s) => s.series.id !== series.id);
+const otherHas = (await seriesFor(other)).some((s) => s.series.id === series.id);
+const site = Astro.site!;
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'ItemList',
+    name: heading,
+    description,
+    inLanguage: lang,
+    url: new URL(seriesPath(lang, series), site).href,
+    numberOfItems: posts.length,
+    itemListElement: posts.map((p, i) => ({ '@type': 'ListItem', position: i + 1, url: new URL(postUrl(p), site).href, name: p.data.title })),
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: tx.home, item: new URL(`/${lang}/`, site).href },
+      { '@type': 'ListItem', position: 2, name: tx.hubName, item: new URL(seriesHubPath(lang), site).href },
+      { '@type': 'ListItem', position: 3, name: text.name, item: new URL(seriesPath(lang, series), site).href },
+    ],
+  },
+];
+---
+<Base lang={lang} title={heading} description={description} docTitle={`${heading} | ${SITE.name}`} altUrl={otherHas ? seriesPath(other, series) : undefined} section="cats" jsonLd={jsonLd}>
+  <section class="sec fest-sky shero" data-fest={theme}>
+    <FestDeco deco={series.deco} size="lg" />
+    <div class="wrap">
+      <a class="crumb" href={seriesHubPath(lang)}>{tx.hubName} <Icon name="chevron-right" /></a>
+      <span class="pill"><span aria-hidden="true">{series.emoji}</span> {tx.kicker} · {tx.facts(posts.length)}</span>
+      <h1 class="word">{heading}</h1>
+      <p class="intro">{text.intro}</p>
+      <div class="acts">
+        <a class="btn btn--go" href={postUrl(posts[0])}>{tx.start} <Icon name="chevron-right" /></a>
+        <span class="done" data-series-done={JSON.stringify(posts.map((p) => p.data.translationKey))} data-text={tx.progress(9001, 9002)} hidden></span>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec sec--paper list" data-edge>
+    <div class="wrap">
+      <ol class="items">
+        {posts.map((p, i) => (
+          <li class="item" data-key={p.data.translationKey}>
+            <a class="row card" href={postUrl(p)}>
+              <span class="no" aria-hidden="true">{i + 1}</span>
+              <span class:list={['emoji', `cat-${p.data.category}`]} aria-hidden="true">{p.data.emoji}</span>
+              <span class="text">
+                <span class="chip-row"><span class:list={['chip', `cat-${p.data.category}`]}>{ui.categories[p.data.category]}</span><span class="seen"><Icon name="check" /></span></span>
+                <span class="title">{p.data.title}</span>
+                <span class="hook">{p.data.hook}</span>
+              </span>
+              <span class="go">{tx.read} <Icon name="chevron-right" /></span>
+            </a>
+          </li>
+        ))}
+      </ol>
+    </div>
+  </section>
+
+  {more.length > 0 && (
+    <section class="sec sec--night more" data-edge="left">
+      <div class="wrap">
+        <div class="sec-head"><h2>{tx.more}</h2><a class="more-link" href={seriesHubPath(lang)}>{tx.all} <Icon name="chevron-right" /></a></div>
+        <ul class="chips">
+          {more.map(({ series: s, posts: sp }) => (
+            <li><a class:list={['chip', `cat-${s.color}`]} href={seriesPath(lang, s)}><span aria-hidden="true">{s.emoji}</span> {s[lang].name} <small>{sp.length}</small></a></li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  )}
+</Base>
+
+<script>
+  import { readKeys } from '../../scripts/fame';
+  const done = document.querySelector<HTMLElement>('[data-series-done]');
+  if (done) {
+    const keys: string[] = JSON.parse(done.dataset.seriesDone!);
+    const read = readKeys();
+    const n = keys.filter((k) => read.has(k)).length;
+    document.querySelectorAll<HTMLElement>('.item[data-key]').forEach((li) => li.toggleAttribute('data-read', read.has(li.dataset.key!)));
+    if (n > 0) {
+      done.textContent = done.dataset.text!.replace('9001', String(n)).replace('9002', String(keys.length));
+      done.hidden = false;
+    }
+  }
+</script>
+
+<style>
+  .shero { position: relative; padding: var(--space-10) 0 calc(var(--space-12) + var(--bleed)); overflow: clip; }
+  .shero > .wrap { position: relative; z-index: 1; }
+  .crumb { display: inline-flex; align-items: center; gap: var(--space-1); margin-bottom: var(--space-4); font-family: var(--font-display); font-weight: 700; color: var(--fest-a); text-decoration: none; }
+  .crumb:hover { text-decoration: underline; }
+  .pill { display: table; padding: var(--space-2) var(--space-4); border-radius: var(--radius-pill); background: var(--fest-a); color: var(--on-accent); font-family: var(--font-display); font-weight: 700; font-size: var(--fs-lg); transform: rotate(-3deg); }
+  .word { max-width: 20ch; margin: var(--space-5) 0 0; font-size: var(--fs-display-xl); line-height: 1.05; }
+  .intro { max-width: 48ch; margin: var(--space-6) 0 0; font-size: var(--fs-xl); font-weight: 600; }
+  .acts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-4); margin-top: var(--space-7); }
+  .btn--go { background: var(--fest-a); color: var(--on-accent); border-color: var(--on-accent); }
+  .done { padding: var(--space-2) var(--space-4); border: var(--bw-sm) solid var(--fest-a); border-radius: var(--radius-pill); color: var(--fest-a); font-weight: 700; }
+
+  .list { padding-block: calc(var(--space-12) + var(--space-4)) calc(var(--space-12) + var(--space-8)); }
+  .items { list-style: none; margin: 0 auto; padding: 0; max-width: 56rem; display: grid; gap: var(--space-6); counter-reset: none; }
+  .row {
+    display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; align-items: center; gap: var(--space-5);
+    padding: var(--space-5) var(--space-6); color: var(--ink); text-decoration: none;
+    transition: transform var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
+  }
+  .item:nth-child(odd) .row { transform: rotate(-0.4deg); }
+  .item:nth-child(even) .row { transform: rotate(0.4deg); }
+  .row:hover { transform: translate(-3px, -3px) rotate(0deg); box-shadow: var(--shadow-xl); }
+  .no { min-width: 2ch; font-family: var(--font-display); font-weight: 800; font-size: var(--fs-display-lg); line-height: 1; text-align: center; color: var(--pink-text); }
+  .emoji { display: grid; place-items: center; width: var(--space-12); aspect-ratio: 1; border: var(--bw) solid var(--line); border-radius: var(--radius-md); font-size: var(--fs-2xl); box-shadow: var(--shadow-xs); }
+  .text { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; }
+  .chip-row { display: flex; align-items: center; gap: var(--space-2); }
+  .seen { display: none; align-items: center; justify-content: center; width: var(--space-6); height: var(--space-6); border-radius: 50%; background: var(--lime); color: var(--on-accent); }
+  .item[data-read] .seen { display: inline-flex; }
+  .title { font-family: var(--font-display); font-size: var(--fs-xl); font-weight: 800; line-height: 1.2; }
+  .hook { color: var(--muted); font-size: var(--fs-md); }
+  .go { display: inline-flex; align-items: center; gap: var(--space-1); font-family: var(--font-display); font-weight: 800; }
+
+  .more { padding-block: var(--space-12) calc(var(--space-12) + var(--space-4)); }
+  .more h2 { color: var(--on-night); }
+  .chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--space-3); }
+  .chips .chip { padding: var(--space-2) var(--space-4); font-size: var(--fs-md); font-weight: 700; text-decoration: none; box-shadow: var(--shadow-xs); }
+  .chips small { font-size: var(--fs-xs); opacity: 0.8; }
+  @media (max-width: 760px) {
+    .word { font-size: var(--fs-display-lg); }
+    .row { grid-template-columns: auto minmax(0, 1fr); gap: var(--space-3) var(--space-4); padding: var(--space-4); }
+    .emoji { display: none; }
+    .go { grid-column: 2; }
+    .no { font-size: var(--fs-display-md); }
+  }
+</style>

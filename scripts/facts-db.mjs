@@ -21,6 +21,14 @@ export const SCHEMA_FILE = 'db/facts-schema.sql';
 export const FACTS_DIR = 'db/facts';
 export const GOLD_DIR = 'db/gold';
 export const LANGS = ['de', 'en'];
+// Feste Amazon-Produkte (2026-12-22): Produktnummer (ASIN) und optional ein Produktfoto je Fakt und Platz, nur Deutsch.
+// { "<fact key>": { "<pos>": { "asin": "B0…", "img": "https://m.media-amazon.com/…" } } }. Pflege im Dashboard.
+// Fehlt ein Eintrag, führt der Link wie bisher auf die Amazon-Suche mit dem Suchbegriff aus der Tabelle products.
+export const AMAZON_FILE = 'db/amazon.json';
+export function readAmazon(root = '.') {
+  const file = at(root, AMAZON_FILE);
+  return fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : {};
+}
 
 const at = (root, p) => path.join(root, p);
 const sqlFiles = (dir) => (fs.existsSync(dir) ? fs.readdirSync(dir).filter((f) => f.endsWith('.sql')).sort() : []);
@@ -83,6 +91,9 @@ export function readFacts(db) {
 /** Ein Eintrag pro Sprachversion, im Format der früheren Markdown-Beiträge (für die Seite).
  * Fakten im Pool (noch ohne Termin) fehlen hier, sie kommen gar nicht erst in den Build. */
 export function readPosts(db) {
+  const amazon = readAmazon();
+  const withAsin = (key, lang, products) =>
+    lang === 'de' ? products.map((p, i) => ({ ...p, ...(amazon[key]?.[String(i + 1)] ?? {}) })) : products;
   return readFacts(db).filter((f) => f.date).flatMap((f) =>
     LANGS.filter((l) => f[l]).map((lang) => ({
       lang,
@@ -92,6 +103,7 @@ export function readPosts(db) {
       emoji: f.emoji,
       draft: f.draft,
       ...f[lang],
+      products: withAsin(f.key, lang, f[lang].products),
     })),
   );
 }

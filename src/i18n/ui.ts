@@ -5,6 +5,8 @@ export const ui = {
     tagline: 'Jeden Tag neue Fakten, die dich „WTF?!" sagen lassen.',
     // Slogan: „WTFact?!“ ist das Logo, das hier ist der zweite Teil. Regeln: docs/styleguide.md, Abschnitt „Slogan“.
     slogan: 'Und ja, das stimmt wirklich.',
+    // Titel der Startseite im Tab und bei Google, hinter „WTFact: “
+    homeTitle: 'Unglaubliche Fakten, die wirklich stimmen',
     sloganFull: 'WTFact?! Und ja, das stimmt wirklich.',
     latest: 'Neueste Fakten',
     readMore: 'Fakt lesen',
@@ -13,6 +15,10 @@ export const ui = {
     filterLabel: 'Nach Kategorie filtern',
     productsTitle: 'Passend dazu',
     productsCta: 'Bei Amazon ansehen',
+    // Hauptprodukt der Werbebox (2026-12-22): Preise dürfen ohne Amazon-Schnittstelle nicht auf der Seite stehen
+    productsPriceCta: 'Preis bei Amazon ansehen',
+    productsFits: 'Passt zum Fakt',
+    productsAlso: 'Auch gut',
     productsIntro: 'Neugierig geworden? Damit kannst du den Fakt selbst ausprobieren oder tiefer eintauchen.',
     adLabel: 'Werbung',
     teaserHome: 'Passend zum neuesten Fakt',
@@ -21,6 +27,19 @@ export const ui = {
     sources: 'Quellen',
     share: 'Teilen',
     copied: 'Link kopiert!',
+    // Suche (Pagefind, 2026-12-22): src/components/pages/SearchPage.astro
+    search: {
+      open: 'Suche',
+      title: 'Fakten durchsuchen',
+      description: 'Durchsuche alle WTFact-Fakten nach Stichwort: Tiere, Weltall, Erfindungen, Mythen und mehr.',
+      label: 'Suchbegriff',
+      placeholder: 'z. B. Faultier, Mond, Ketchup …',
+      hits: (n: number) => (n === 1 ? '1 Fakt gefunden' : `${n} Fakten gefunden`),
+      none: 'Nichts gefunden. Probier ein anderes Wort oder lass dich überraschen:',
+      ideas: 'Beliebte Suchen',
+      words: ['Weltall', 'Katzen', 'Weihnachten', 'Mythos', 'Erfindung', 'Gehirn'],
+      offline: 'Die Suche ist gerade nicht erreichbar. Lade die Seite neu.',
+    },
     next: 'Noch ein Fakt',
     imprint: 'Impressum',
     privacy: 'Datenschutz',
@@ -30,9 +49,14 @@ export const ui = {
       text: 'Was die Seite zum Funktionieren braucht (z. B. Hell/Dunkel und deine Stimmen), bleibt immer in deinem Browser. Mit „Alle akzeptieren“ erlaubst du zusätzlich diese Dienste, die Cookies setzen und Daten an die Anbieter in den USA übertragen:',
       after: 'Damit sehen wir, welche Fakten ankommen, und können WTFact gezielt bekannter machen. Deine Wahl kannst du jederzeit unten über „Cookie-Einstellungen“ ändern.',
       more: 'Mehr in der Datenschutzerklärung',
+      // Kurzfassung für die Leiste am unteren Rand (2026-12-22), die lange Fassung steht unter „Details“
+      short: (names: string) => `Mit „Alle akzeptieren“ erlaubst du ${names}. Die Dienste setzen Cookies und übertragen Daten in die USA. Ändern geht jederzeit unten über „Cookie-Einstellungen“.`,
+      details: 'Details',
+      and: 'und',
       necessary: 'Nur notwendige',
       all: 'Alle akzeptieren',
       settings: 'Cookie-Einstellungen',
+      shortNames: { ga4: 'Google Analytics', metaPixel: 'Meta-Pixel', clarity: 'Microsoft Clarity' },
       services: { ga4: 'Google Analytics (Statistik)', metaPixel: 'Meta-Pixel (Instagram-/Facebook-Werbung messen)', clarity: 'Microsoft Clarity (Klicks und Scrollen auswerten)' },
     },
     about: 'Über WTFact',
@@ -202,6 +226,11 @@ export const ui = {
     },
     // Startseite im Design „E“ (Wunsch von Eric, 2026-10-10). Wochentage: Index 0 = Sonntag wie Date.getDay().
     home: {
+      // Schnellurteil unter dem Fakt des Tages (2026-12-22): zählt wie die Daumen auf der Faktseite
+      knewQ: 'Wusstest du das?',
+      knewYes: 'Ja, wusste ich',
+      knewNo: 'Nein! WTF?!',
+      knewThanks: 'Danke! Zählt für die WTF-Charts.',
       days: ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'],
       dayTitles: [
         'Sonntag ist Stöbertag. Such dir ein Rabbit Hole aus.',
@@ -307,6 +336,17 @@ export const ui = {
       playFirst: 'Was war zuerst? spielen',
     },
     factPage: {
+      // Leiste direkt nach dem Text und „Nächster Fakt“ (2026-12-22)
+      actions: 'Fakt merken oder weitersagen',
+      save: 'Merken',
+      saved: 'Gemerkt',
+      whatsapp: 'WhatsApp',
+      pinterest: 'Pinterest',
+      copyLink: 'Link kopieren',
+      next: 'Nächster Fakt',
+      nextClose: 'Leiste schließen',
+      readToday: (n: number, all: number) => `Heute ${n} von ${all} neuen Fakten gelesen`,
+      readAll: 'Alle neuen Fakten von heute gelesen!',
       guessKicker: 'Erst raten, dann lesen',
       guessQ: 'Welche Zahl gehört in die Lücke?',
       guessRight: 'Richtig!',
@@ -382,6 +422,7 @@ export const ui = {
   en: {
     tagline: 'New facts every day that make you go "WTF?!"',
     slogan: "And yes, it's actually true.",
+    homeTitle: 'Unbelievable facts that are actually true',
     sloganFull: "WTFact?! And yes, it's actually true.",
     latest: 'Latest facts',
     readMore: 'Read the fact',
@@ -390,6 +431,9 @@ export const ui = {
     filterLabel: 'Filter by category',
     productsTitle: 'Go deeper',
     productsCta: 'View on Amazon',
+    productsPriceCta: 'See price on Amazon',
+    productsFits: 'Goes with this fact',
+    productsAlso: 'Also good',
     productsIntro: 'Curious now? These let you try the fact yourself or dig deeper.',
     adLabel: 'Ad',
     teaserHome: 'Goes with the latest fact',
@@ -398,6 +442,18 @@ export const ui = {
     sources: 'Sources',
     share: 'Share',
     copied: 'Link copied!',
+    search: {
+      open: 'Search',
+      title: 'Search all facts',
+      description: 'Search every WTFact fact by keyword: animals, space, inventions, myths and more.',
+      label: 'Search term',
+      placeholder: 'e.g. sloth, moon, ketchup …',
+      hits: (n: number) => (n === 1 ? '1 fact found' : `${n} facts found`),
+      none: 'Nothing found. Try another word or let us surprise you:',
+      ideas: 'Popular searches',
+      words: ['space', 'cats', 'Christmas', 'myth', 'invention', 'brain'],
+      offline: 'Search is not available right now. Please reload the page.',
+    },
     next: 'One more fact',
     imprint: 'Imprint',
     privacy: 'Privacy',
@@ -406,9 +462,13 @@ export const ui = {
       text: 'What the site needs to work (like light/dark mode and your votes) always stays in your browser. With “Accept all” you also allow these services, which set cookies and send data to their providers in the US:',
       after: 'This shows us which facts land and helps us get WTFact in front of more people. You can change your choice any time via “Cookie settings” at the bottom.',
       more: 'More in the privacy policy',
+      short: (names: string) => `With “Accept all” you allow ${names}. These services set cookies and send data to the US. You can change this any time via “Cookie settings” at the bottom.`,
+      details: 'Details',
+      and: 'and',
       necessary: 'Necessary only',
       all: 'Accept all',
       settings: 'Cookie settings',
+      shortNames: { ga4: 'Google Analytics', metaPixel: 'Meta Pixel', clarity: 'Microsoft Clarity' },
       services: { ga4: 'Google Analytics (statistics)', metaPixel: 'Meta Pixel (measures Instagram/Facebook ads)', clarity: 'Microsoft Clarity (clicks and scrolling)' },
     },
     about: 'About WTFact',
@@ -575,6 +635,10 @@ export const ui = {
       first: 'No votes yet. Cast the first one!',
     },
     home: {
+      knewQ: 'Did you know that?',
+      knewYes: 'Yes, I knew',
+      knewNo: 'No! WTF?!',
+      knewThanks: 'Thanks! This counts for the WTF charts.',
       days: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'],
       dayTitles: [
         'Sunday is for browsing. Pick your rabbit hole.',
@@ -678,6 +742,16 @@ export const ui = {
       playFirst: 'Play What came first?',
     },
     factPage: {
+      actions: 'Save or share this fact',
+      save: 'Save',
+      saved: 'Saved',
+      whatsapp: 'WhatsApp',
+      pinterest: 'Pinterest',
+      copyLink: 'Copy link',
+      next: 'Next fact',
+      nextClose: 'Close bar',
+      readToday: (n: number, all: number) => `${n} of ${all} new facts read today`,
+      readAll: 'You read all of today\'s new facts!',
       guessKicker: 'Guess first, then read',
       guessQ: 'Which number fills the gap?',
       guessRight: 'Correct!',
@@ -757,6 +831,7 @@ export const t = (lang: Lang) => ui[lang];
 /** Kategorien-Seite (Design „E“): /de/kategorien/ bzw. /en/categories/ */
 export const catsSlug = (lang: Lang) => (lang === 'de' ? 'kategorien' : 'categories');
 export const catsPath = (lang: Lang) => `/${lang}/${catsSlug(lang)}/`;
+export const searchPath = (lang: Lang) => (lang === 'de' ? '/de/suche/' : '/en/search/');
 /** WTF-Charts, früher „Hall of Fame“ (Umbenennung auf Wunsch von Eric, 2026-10-10). Alte Adresse leitet weiter (astro.config.mjs). */
 export const chartsPath = (lang: Lang) => `/${lang}/charts/`;
 /** Quiz-Seite mit Wahr oder Fake und Was war zuerst, gleiche Adresse in beiden Sprachen */

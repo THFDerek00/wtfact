@@ -61,6 +61,9 @@ const posts = defineCollection({
           // Suchbegriff für den Amazon-Link (sicherer als erfundene ASINs).
           query: z.string(),
           why: z.string(),
+          // Feste Amazon-Produktnummer und Produktfoto aus db/amazon.json (Dashboard), sonst Suchlink
+          asin: z.string().regex(/^[A-Z0-9]{10}$/).optional(),
+          img: z.string().url().optional(),
         }),
       )
       .default([]),

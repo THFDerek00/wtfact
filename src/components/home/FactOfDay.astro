@@ -37,13 +37,21 @@ const pf = festOf(cands.find((p) => p.data.translationKey === pick)?.data.catego
             <span class="label">{ui.home.fotd}</span>
             {big && <span class:list={['slab', 'fest-sky']} data-fest={f?.theme} aria-hidden="true"><FestDeco deco={f?.deco ?? []} /><span class="slab-emoji">{d.emoji}</span></span>}
           </div>
-          <a class="card fcard bleed" href={postUrl(p)}>
+          <div class="right bleed">
+          <a class="card fcard" href={postUrl(p)}>
             <span class="sticker">WTF?!</span>
             <span class="chips"><span class:list={['chip', `cat-${d.category}`]}>{ui.categories[d.category]}</span></span>
             <span class="title headline" data-fest={festFor(p)?.theme}>{d.title}</span>
             <span class="hook">{d.hook}</span>
             <span class="cta"><span class="btn">{ui.home.readFull} <Icon name="chevron-right" /></span><span class="src"><Icon name="badge-check" /> {ui.sourcesCount(d.sources.length)}</span></span>
           </a>
+          <!-- Schnellurteil (2026-12-22): „Ja“ = Daumen runter, „WTF?!“ = Daumen hoch, gleiche Bewertung wie auf der Faktseite -->
+          <div class="knew" role="group" aria-label={ui.home.knewQ} data-knew={d.translationKey} data-thanks={ui.home.knewThanks}>
+            <span class="knew-q">{ui.home.knewQ}</span>
+            <button type="button" class="knew-btn" data-verdict="meh" aria-pressed="false" data-umami-event="knew" data-umami-event-answer="yes">{ui.home.knewYes}</button>
+            <button type="button" class="knew-btn knew-btn--wtf" data-verdict="like" aria-pressed="false" data-umami-event="knew" data-umami-event-answer="wtf">{ui.home.knewNo}</button>
+          </div>
+          </div>
         </article>
       );
     })}
@@ -52,6 +60,21 @@ const pf = festOf(cands.find((p) => p.data.translationKey === pick)?.data.catego
 
 <script>
   import { current } from '../../scripts/fame';
+  import { rate, myRating } from '../../scripts/community';
+  document.querySelectorAll<HTMLElement>('[data-knew]').forEach((box) => {
+    const key = box.dataset.knew!;
+    const btns = [...box.querySelectorAll<HTMLButtonElement>('[data-verdict]')];
+    const show = (v?: string) => {
+      btns.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.verdict === v)));
+      if (v) box.querySelector('.knew-q')!.textContent = box.dataset.thanks!;
+    };
+    show(myRating(key));
+    btns.forEach((b) => b.addEventListener('click', () => {
+      const v = b.dataset.verdict as 'like' | 'meh';
+      show(v);
+      rate(key, v);
+    }));
+  });
   const root = document.querySelector<HTMLElement>('[data-fotd]');
   if (root) {
     current(JSON.parse(root.dataset.facts ?? '[]')).then(({ daily }) => {
@@ -99,9 +122,10 @@ const pf = festOf(cands.find((p) => p.data.translationKey === pick)?.data.catego
   .big[data-len='7'], .big[data-len='8'] { --fit: 0.5; }
   .unit { display: block; margin-top: var(--space-4); font-size: var(--fs-display-md); letter-spacing: -0.02em; -webkit-text-stroke: 0; color: var(--yellow); text-shadow: none; }
   .big-emoji { margin: calc(-1 * var(--bleed) - var(--space-8)) 0 0; font-size: var(--fs-huge); line-height: 1; transform: rotate(-8deg); filter: var(--emoji-shadow); }
+  .right { position: relative; z-index: 2; margin: calc(-1 * var(--bleed)) 0 0; }
   .fcard {
     position: relative; display: flex; flex-direction: column; gap: var(--space-3);
-    margin: calc(-1 * var(--bleed)) 0 calc(-1 * var(--bleed) - var(--space-12)); padding: var(--space-8) var(--space-7) var(--space-7);
+    padding: var(--space-8) var(--space-7) var(--space-7);
     background: var(--surface); color: var(--ink); border: var(--bw-strong) solid var(--fest-a); box-shadow: var(--space-4) var(--space-4) 0 var(--fest-a);
     text-decoration: none; transition: transform var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
   }
@@ -110,12 +134,30 @@ const pf = festOf(cands.find((p) => p.data.translationKey === pick)?.data.catego
   .title { font-size: var(--fs-display-sm); line-height: 1.12; }
   .hook { color: var(--muted); font-size: var(--fs-lg); }
   .cta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-4); margin-top: var(--space-2); }
+  /* Schnellurteil unter der Karte, wie ein angehefteter Zettel */
+  .knew {
+    position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3);
+    margin: var(--space-6) var(--space-5) 0; padding: var(--space-3) var(--space-4);
+    background: var(--fest-a); color: var(--on-accent); border: var(--bw-strong) solid var(--on-accent); border-radius: var(--radius-md);
+    box-shadow: var(--space-2) var(--space-2) 0 var(--fest-b); transform: rotate(0.6deg);
+  }
+  .knew-q { flex: 1 1 100%; font-family: var(--font-display); font-weight: 800; font-size: var(--fs-lg); }
+  .knew-btn {
+    flex: 1 1 auto; min-height: var(--space-11); padding: 0 var(--space-4); border: var(--bw) solid var(--on-accent); border-radius: var(--radius-pill);
+    background: var(--surface); color: var(--ink); font-family: var(--font-display); font-weight: 800; font-size: var(--fs-md); cursor: pointer;
+    box-shadow: var(--shadow-xs); transition: transform var(--dur) var(--ease-pop), background var(--dur) var(--ease);
+  }
+  .knew-btn:hover { transform: translate(-2px, -2px); }
+  .knew-btn--wtf { background: var(--night); color: var(--on-night); }
+  .knew-btn[aria-pressed='true'] { background: var(--pink); color: var(--on-accent); transform: rotate(-2deg) scale(1.04); }
   .src { display: inline-flex; align-items: center; gap: var(--space-1); font-weight: 700; font-size: var(--fs-sm); }
   @media (max-width: 860px) {
     .poster { grid-template-columns: minmax(0, 1fr); gap: var(--space-8); }
     .slab { position: absolute; right: 0; top: calc(-1 * var(--space-6)); width: 40%; height: 9rem; margin: 0; }
     .slab-emoji { font-size: var(--fs-emoji-md); }
     .big { margin-top: calc(-1 * var(--bleed) - var(--space-8)); }
-    .fcard { margin: 0 0 calc(-1 * var(--bleed) - var(--space-10)); padding: var(--space-7) var(--space-5) var(--space-5); }
+    .right { margin: 0; }
+    .fcard { padding: var(--space-7) var(--space-5) var(--space-5); }
+    .knew { margin-inline: var(--space-2); }
   }
 </style>

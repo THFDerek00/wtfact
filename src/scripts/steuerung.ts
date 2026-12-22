@@ -8,6 +8,8 @@ type Fact = {
   key: string; date: string | null; at: string | null; slot: number | null; draft: boolean; status: Status;
   category: string; emoji: string; title: string; titleEn: string | null; teaser: string | null; hook: string | null;
   slug: string | null; like: number; meh: number;
+  /** Deutsche Amazon-Produkte mit fester Produktnummer und Foto (db/amazon.json), leer = Suchlink */
+  products?: { pos: number; name: string; query: string; asin: string; img: string }[];
 };
 type Pr = { number: number; title: string; url: string; branch: string; draft: boolean };
 /** Zahlen aus der Datenbank der Seite (steuerung/lib/ratings.php, community_counts); null = nicht lesbar. */
@@ -40,6 +42,8 @@ const ERRORS: Record<string, string> = {
   'github-unreachable': 'GitHub ist gerade nicht erreichbar.',
   'not-configured': 'Das Dashboard ist noch nicht eingerichtet (README, Abschnitt „Dashboard“).',
   'merge-failed': 'Der PR ließ sich nicht übernehmen.',
+  'bad-asin': 'Das ist keine Amazon-Produktnummer. Sie hat 10 Zeichen, z. B. B0C1234567, oder kopiere den ganzen Produktlink.',
+  'bad-image': 'Das Bild muss ein Amazon-Bildlink sein (https://m.media-amazon.com/images/…), z. B. aus SiteStripe „Bild“.',
 };
 
 let csrf = '';
@@ -240,6 +244,65 @@ function openSpecial(key: string, day: string) {
   $('[data-special-now]').hidden = day !== berlinDay();
   $('[data-special-error]').hidden = true;
   $<HTMLDialogElement>('[data-special]').showModal();
+}
+
+// ---------- Amazon-Produkte ----------
+// Feste Produktnummer (ASIN) und Foto je Produkt (Wunsch von Eric, 2026-12-22). Ohne Nummer führt der Link auf die Suche.
+
+function openAmazon(key: string) {
+  const f = state!.facts.find((x) => x.key === key);
+  if (!f?.products) return;
+  const dlg = $<HTMLDialogElement>('[data-amazon]');
+  $('[data-amazon-title]', dlg).textContent = f.title;
+  $('[data-amazon-error]', dlg).hidden = true;
+  const list = $('[data-amazon-list]', dlg);
+  list.replaceChildren(
+    ...f.products.map((p) => {
+      const box = el('fieldset', 'amazon-prod');
+      box.dataset.pos = String(p.pos);
+      const lg = el('legend', '', `${p.pos}. ${p.name}`);
+      const search = el('a', 'note', `Bei Amazon suchen: „${p.query}“`) as HTMLAnchorElement;
+      search.href = `https://www.amazon.de/s?k=${encodeURIComponent(p.query)}`;
+      search.target = '_blank';
+      search.rel = 'noopener';
+      const field = (label: string, name: string, value: string, hint: string) => {
+        const l = el('label', '', label);
+        const i = el('input') as HTMLInputElement;
+        i.name = name;
+        i.value = value;
+        i.placeholder = hint;
+        i.autocomplete = 'off';
+        l.append(i);
+        return l;
+      };
+      box.append(lg, search, field('Produktnummer oder Produktlink', 'asin', p.asin, 'B0C1234567'), field('Bildlink (optional, aus SiteStripe)', 'img', p.img, 'https://m.media-amazon.com/images/…'));
+      return box;
+    }),
+  );
+  dlg.dataset.key = key;
+  dlg.showModal();
+}
+
+async function saveAmazon(dlg: HTMLDialogElement) {
+  const key = dlg.dataset.key!;
+  const f = state!.facts.find((x) => x.key === key);
+  if (!f?.products) return;
+  const changed = $$<HTMLFieldSetElement>('[data-pos]', dlg).filter((box) => {
+    const p = f.products!.find((x) => x.pos === Number(box.dataset.pos))!;
+    return $<HTMLInputElement>('[name=asin]', box).value.trim() !== p.asin || $<HTMLInputElement>('[name=img]', box).value.trim() !== p.img;
+  });
+  const err = $('[data-amazon-error]', dlg);
+  try {
+    for (const box of changed) {
+      await api('amazon', { key, pos: Number(box.dataset.pos), asin: $<HTMLInputElement>('[name=asin]', box).value.trim(), img: $<HTMLInputElement>('[name=img]', box).value.trim() });
+    }
+    dlg.close();
+    toast(changed.length ? `Amazon-Produkte für „${f.title}“ gespeichert. Sie gelten ab dem nächsten Upload.` : 'Nichts geändert.');
+    if (changed.length) await load();
+  } catch (e) {
+    err.textContent = (e as Error).message;
+    err.hidden = false;
+  }
 }
 
 // ---------- Anzeige ----------
@@ -759,6 +822,10 @@ function row(f: Fact) {
   if (f.status === 'live' || f.status === 'due')
     actions.append(actionBtn('Offline nehmen', () => confirm(`„${f.title}“ von der Seite nehmen?`) && act('draft', { key: f.key, draft: true }, `„${f.title}“ wird von der Seite genommen.`)));
   if (f.status === 'offline') actions.append(actionBtn('Wieder online', () => act('draft', { key: f.key, draft: false }, `„${f.title}“ kommt wieder auf die Seite.`)));
+  if (f.products?.length) {
+    const set = f.products.filter((p) => p.asin).length;
+    actions.append(actionBtn(`Amazon ${set}/${f.products.length}`, () => openAmazon(f.key)));
+  }
   if (f.status === 'pool' || f.status === 'offline')
     actions.append(actionBtn('Löschen', () => confirm(`„${f.title}“ endgültig löschen?`) && act('delete', { key: f.key }, `„${f.title}“ ist gelöscht.`), 'btn--pink'));
   td().append(actions);
@@ -892,6 +959,14 @@ $('[data-special-now]').addEventListener('click', () => {
   act('publish-now', { key: f.key }, `„${f.title}“ wird jetzt veröffentlicht.`);
 });
 $('[data-special-cancel]').addEventListener('click', () => dialog.close());
+{
+  const dlg = $<HTMLDialogElement>('[data-amazon]');
+  $('[data-amazon-form]').addEventListener('submit', (e) => {
+    e.preventDefault();
+    saveAmazon(dlg);
+  });
+  $('[data-amazon-cancel]').addEventListener('click', () => dlg.close());
+}
 
 addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && selected && !dialog.open) select(null);

@@ -1,0 +1,11 @@
+---
+// Eine Fakt-Reihe, Inhalt in src/components/pages/SeriesPage.astro, Reihen in src/data/series.ts
+import Page from '../../../components/pages/SeriesPage.astro';
+import { seriesFor } from '../../../lib';
+
+export async function getStaticPaths() {
+  return (await seriesFor('de')).map(({ series, posts }) => ({ params: { series: series.slug.de }, props: { series, posts } }));
+}
+const { series, posts } = Astro.props;
+---
+<Page lang="de" series={series} posts={posts} />

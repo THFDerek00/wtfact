@@ -1,0 +1,76 @@
+---
+// Übersicht der Fakt-Reihen (2026-12-22): /de/reihen/ und /en/series/. Reihen: src/data/series.ts.
+import Base from '../../layouts/Base.astro';
+import FestDeco from '../FestDeco.astro';
+import type { Lang } from '../../config';
+import { SITE } from '../../config';
+import { st } from '../../i18n/series';
+import { fillN, seriesPath, seriesHubPath } from '../../data/series';
+import { festOf } from '../../data/holidays';
+import { seriesFor } from '../../lib';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const tx = st(lang);
+const other: Lang = lang === 'de' ? 'en' : 'de';
+const all = await seriesFor(lang);
+const description = tx.hubDescription(all.length);
+const site = Astro.site!;
+const jsonLd = [{
+  '@context': 'https://schema.org',
+  '@type': 'CollectionPage',
+  name: tx.hubHeading,
+  description,
+  inLanguage: lang,
+  url: new URL(seriesHubPath(lang), site).href,
+  mainEntity: {
+    '@type': 'ItemList',
+    numberOfItems: all.length,
+    itemListElement: all.map(({ series, posts }, i) => ({ '@type': 'ListItem', position: i + 1, url: new URL(seriesPath(lang, series), site).href, name: fillN(series[lang].heading, posts.length) })),
+  },
+}];
+---
+<Base lang={lang} title={tx.hubHeading} description={description} docTitle={`${tx.hubHeading} | ${SITE.name}`} altUrl={seriesHubPath(other)} section="cats" jsonLd={jsonLd}>
+  <section class="sec fest-sky hhero" data-fest="fest">
+    <FestDeco deco={['star', 'sparkle', 'question', 'bolt']} size="lg" />
+    <div class="wrap">
+      <span class="pill">{tx.count(all.length)}</span>
+      <h1 class="word">{tx.hubHeading}</h1>
+      <p class="intro">{tx.hubIntro}</p>
+    </div>
+  </section>
+  <section class="sec sec--paper list" data-edge>
+    <div class="wrap">
+      <ul class="cards">
+        {all.map(({ series, posts }) => (
+          <li>
+            <a class="glow card-s" href={seriesPath(lang, series)} data-fest={series.theme ?? festOf(series.color, '')?.theme}>
+              <span class:list={['glow-tile', 's-emoji', `cat-${series.color}`]} aria-hidden="true"><span>{series.emoji}</span></span>
+              <span class="s-text">
+                <span class="s-count">{tx.facts(posts.length)}</span>
+                <span class="s-name">{fillN(series[lang].heading, posts.length)}</span>
+                <span class="s-first">1. {posts[0].data.title}</span>
+              </span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .hhero { position: relative; padding: var(--space-10) 0 calc(var(--space-12) + var(--bleed)); overflow: clip; }
+  .hhero > .wrap { position: relative; z-index: 1; }
+  .pill { display: inline-block; padding: var(--space-2) var(--space-4); border-radius: var(--radius-pill); background: var(--fest-a); color: var(--on-accent); font-family: var(--font-display); font-weight: 700; font-size: var(--fs-lg); transform: rotate(-3deg); }
+  .word { max-width: 22ch; margin: var(--space-5) 0 0; font-size: var(--fs-display-xl); line-height: 1.05; }
+  .intro { max-width: 48ch; margin: var(--space-6) 0 0; font-size: var(--fs-xl); font-weight: 600; }
+  .list { padding-block: calc(var(--space-12) + var(--space-4)) calc(var(--space-12) + var(--space-8)); }
+  .cards { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr)); gap: var(--space-8) var(--space-7); }
+  .card-s { display: flex; align-items: flex-start; gap: var(--space-5); height: 100%; padding: var(--space-5); }
+  .s-emoji { width: var(--space-12); height: var(--space-12); font-size: var(--fs-emoji-sm); }
+  .s-text { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; }
+  .s-count { font-size: var(--fs-xs); font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; color: var(--fest-a); }
+  .s-name { font-family: var(--font-display); font-size: var(--fs-lg); font-weight: 800; line-height: 1.25; }
+  .s-first { font-size: var(--fs-sm); color: var(--on-night-muted); line-height: 1.4; }
+  @media (max-width: 760px) { .word { font-size: var(--fs-display-lg); } }
+</style>
