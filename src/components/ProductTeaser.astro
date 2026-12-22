@@ -3,6 +3,7 @@
 // Die große Box „Passend dazu“ steht ganz unten im Artikel, wo viele schon weg sind. Diese Kachel steht weiter oben:
 // place="side"   Desktop, rechte Spalte unter den Daumen (läuft beim Lesen mit),
 // place="inline" Handy, im Text vor der zweiten Zwischenüberschrift (Skript unten verschiebt sie dorthin),
+// place="inline-desk" Desktop, an derselben Stelle, mit dem zweiten Produkt (seit 2026-12-22; rechts läuft das erste mit),
 // Kennzeichnung wie in ProductBox.astro: Etikett „Werbung“, rel="sponsored".
 import type { Lang, Category } from '../config';
 import { amazonUrl } from '../lib';
@@ -11,12 +12,14 @@ import Icon from './Icon.astro';
 import { productArt } from '../product-art';
 interface Props {
   lang: Lang;
-  product: { name: string; query: string; why: string };
+  product: { name: string; query: string; why: string; asin?: string; img?: string };
   category: Category;
-  place: 'side' | 'inline';
+  place: 'side' | 'inline' | 'inline-desk';
   factKey: string;
+  /** Platz des Produkts in der Liste des Fakts (für die Klickzählung) */
+  pos?: number;
 }
-const { lang, product, category, place, factKey } = Astro.props;
+const { lang, product, category, place, factKey, pos = 1 } = Astro.props;
 const ui = t(lang);
 const art = productArt(product.name);
 ---
@@ -26,10 +29,10 @@ const art = productArt(product.name);
     <span class="pick-label">{ui.adLabel}</span>
   </div>
   <a
-    class="prod" href={amazonUrl(lang, product.query)} rel="sponsored nofollow noopener" target="_blank"
-    data-umami-event="amazon" data-umami-event-fact={factKey} data-umami-event-place={place}
+    class="prod" href={amazonUrl(lang, product.query, product.asin)} rel="sponsored nofollow noopener" target="_blank"
+    data-umami-event="amazon" data-umami-event-fact={factKey} data-umami-event-place={place} data-umami-event-pos={String(pos)}
   >
-    <span class:list={['art', `cat-${category}`]} aria-hidden="true">{art.main}</span>
+    <span class:list={['art', `cat-${category}`]} aria-hidden="true">{product.img ? <img src={product.img} alt="" loading="lazy" referrerpolicy="no-referrer" /> : art.main}</span>
     <span class="body">
       <span class="name">{product.name}</span>
       <span class="cta">{ui.productsCta} <Icon name="external-link" /></span>
@@ -39,18 +42,21 @@ const art = productArt(product.name);
 
 {place === 'inline' && (
   <script>
-    // Auf dem Handy mitten in den Text: vor die zweite Zwischenüberschrift (ohne JavaScript bleibt sie unter den Daumen).
-    const teaser = document.querySelector<HTMLElement>('[data-product-teaser="inline"]');
-    const h2 = document.querySelectorAll('.content h2')[1];
-    if (teaser && h2) h2.before(teaser);
+    // Mitten in den Text: vor die zweite Zwischenüberschrift (ohne JavaScript bleibt sie unter den Daumen).
+    // Gibt es nur eine, dann vor die erste; Handy- und Desktop-Fassung wandern zusammen.
+    const h2s = document.querySelectorAll('.content h2');
+    const h2 = h2s[1] ?? h2s[0];
+    document.querySelectorAll<HTMLElement>('[data-product-teaser^="inline"]').forEach((teaser) => h2?.before(teaser));
   </script>
 )}
 
 <style>
   .teaser { padding: var(--space-4) var(--space-5) var(--space-5); box-shadow: var(--shadow-md); }
-  .teaser[data-place='inline'] { margin: var(--space-8) 0; font-size: var(--fs-base); }
-  @media (max-width: 960px) { .teaser[data-place='side'] { display: none; } }
+  .teaser[data-place^='inline'] { margin: var(--space-8) 0; font-size: var(--fs-base); }
+  @media (max-width: 960px) { .teaser[data-place='side'], .teaser[data-place='inline-desk'] { display: none; } }
   @media (min-width: 961px) { .teaser[data-place='inline'] { display: none; } }
+  /* Desktop im Text: schmaler, rechts eingerückt, damit der Lesefluss bleibt */
+  @media (min-width: 961px) { .teaser[data-place='inline-desk'] { max-width: 30rem; margin-left: auto; } }
 
   .head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); margin-bottom: var(--space-3); }
   .label { display: inline-flex; align-items: center; gap: var(--space-1); font-family: var(--font-display); font-size: var(--fs-md); font-weight: 700; }
@@ -70,6 +76,7 @@ const art = productArt(product.name);
     display: grid; place-items: center; flex: 0 0 auto; padding: 0 var(--space-4);
     border-right: var(--bw) solid var(--line); font-size: var(--fs-emoji-sm); line-height: 1; filter: var(--emoji-shadow);
   }
+  .art img { width: var(--space-11); height: var(--space-11); object-fit: contain; filter: none; }
   .body { display: flex; flex-direction: column; gap: var(--space-1); padding: var(--space-3) var(--space-4); }
   .name { font-family: var(--font-display); font-size: var(--fs-lg); font-weight: 700; line-height: 1.2; }
   .cta { display: inline-flex; align-items: center; gap: var(--space-1); font-size: var(--fs-sm); font-weight: 700; color: var(--pink-text); }

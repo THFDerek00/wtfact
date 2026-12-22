@@ -3,6 +3,7 @@ import { SITE, type Lang } from './config';
 import { postDay, berlinDay } from './week';
 import { festOf } from './data/holidays';
 import { TOPICS, MIN_TOPIC_FACTS, inTopic, type Topic } from './data/topics';
+import { SERIES, MIN_SERIES_FACTS, type Series } from './data/series';
 
 export type Post = CollectionEntry<'posts'>;
 
@@ -22,8 +23,10 @@ export async function translationOf(p: Post) {
   return (await postsFor(other)).find((o) => o.data.translationKey === p.data.translationKey);
 }
 
-export const amazonUrl = (lang: Lang, query: string) => {
+// Mit Produktnummer (asin) direkt aufs Produkt, sonst auf die Amazon-Suche. Beides mit Partner-Tag.
+export const amazonUrl = (lang: Lang, query: string, asin?: string) => {
   const a = SITE.amazon[lang];
+  if (asin) return `https://${a.host}/dp/${asin}${a.tag ? `?tag=${encodeURIComponent(a.tag)}` : ''}`;
   return `https://${a.host}/s?k=${encodeURIComponent(query)}${a.tag ? `&tag=${encodeURIComponent(a.tag)}` : ''}`;
 };
 
@@ -190,4 +193,12 @@ async function buildTopics(lang: Lang) {
 /** Hauptthema einer Kategorie (das erste Thema, das die Kategorie ganz enthält), für Links von der Faktseite. */
 export async function topicOfCategory(lang: Lang, category: string) {
   return (await topicsFor(lang)).find((x) => (x.topic.cats as string[]).includes(category))?.topic;
+}
+
+/** Fakt-Reihen (src/data/series.ts) mit ihren veröffentlichten Fakten in der festgelegten Reihenfolge. */
+export async function seriesFor(lang: Lang): Promise<{ series: Series; posts: Post[] }[]> {
+  const posts = await postsFor(lang);
+  const byKey = new Map(posts.map((p) => [p.data.translationKey, p]));
+  return SERIES.map((series) => ({ series, posts: series.facts.map((k) => byKey.get(k)).filter((p): p is Post => !!p) }))
+    .filter((s) => s.posts.length >= MIN_SERIES_FACTS);
 }

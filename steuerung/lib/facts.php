@@ -10,6 +10,8 @@ declare(strict_types=1);
 
 const SCHEMA_PATH = 'db/facts-schema.sql';
 const FACTS_PREFIX = 'db/facts/';
+// Feste Amazon-Produkte (Produktnummer und Foto je Fakt und Platz, nur Deutsch), Format: AMAZON_FILE in scripts/facts-db.mjs.
+const AMAZON_PATH = 'db/amazon.json';
 
 /**
  * Stand von main: ['head' => Commit, 'tree' => Baum, 'files' => [Pfad => Blob-SHA]] für Schema und Fakten.
@@ -31,7 +33,7 @@ function mirror(bool $fresh = false): array
     $files = [];
     foreach ($tree['tree'] ?? [] as $e) {
         if ($e['type'] !== 'blob') continue;
-        if ($e['path'] === SCHEMA_PATH || (str_starts_with($e['path'], FACTS_PREFIX) && str_ends_with($e['path'], '.sql') && substr_count($e['path'], '/') === 2)) {
+        if ($e['path'] === SCHEMA_PATH || $e['path'] === AMAZON_PATH || (str_starts_with($e['path'], FACTS_PREFIX) && str_ends_with($e['path'], '.sql') && substr_count($e['path'], '/') === 2)) {
             $files[$e['path']] = $e['sha'];
         }
     }
@@ -78,7 +80,7 @@ function facts_db(array $m): PDO
     $db->setAttribute(PDO::ATTR_DEFAULT_FETCH_MODE, PDO::FETCH_ASSOC);
     $db->exec(blob($m['files'][SCHEMA_PATH]));
     foreach ($m['files'] as $path => $sha) {
-        if ($path === SCHEMA_PATH) continue;
+        if ($path === SCHEMA_PATH || $path === AMAZON_PATH) continue;
         try {
             $db->exec(blob($sha));
         } catch (PDOException $e) {
@@ -129,6 +131,24 @@ function fact_status(array $f, DateTimeImmutable $now, ?array $live): string
     if ($t > $now) return 'planned';
     if ($live !== null && !in_array($f['key'], $live, true)) return 'due';
     return 'live';
+}
+
+/** Amazon-Produkte aus db/amazon.json: [key => [pos => ['asin' => …, 'img' => …]]]. */
+function amazon_map(array $m): array
+{
+    if (!isset($m['files'][AMAZON_PATH])) return [];
+    $data = json_decode(blob($m['files'][AMAZON_PATH]), true);
+    return is_array($data) ? $data : [];
+}
+
+/** Deutsche Produkte je Fakt aus der Tabelle products: [key => [['pos' => 1, 'name' => …, 'query' => …], …]]. */
+function products_by_fact(PDO $db): array
+{
+    $out = [];
+    foreach ($db->query("SELECT fact, pos, name, query FROM products WHERE lang = 'de' ORDER BY fact, pos") as $r) {
+        $out[$r['fact']][] = ['pos' => (int) $r['pos'], 'name' => $r['name'], 'query' => $r['query']];
+    }
+    return $out;
 }
 
 /** Alle Fakten für das Dashboard, neueste zuerst, Pool am Ende. */

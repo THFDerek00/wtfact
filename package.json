@@ -10,7 +10,7 @@
     "dev": "astro dev",
     "check": "node --disable-warning=ExperimentalWarning scripts/facts-db.mjs build && node --disable-warning=ExperimentalWarning scripts/check-posts.mjs && node --disable-warning=ExperimentalWarning scripts/check-golden.mjs && node scripts/check-design.mjs && node scripts/check-slots.mjs && node scripts/check-quiz.mjs && node scripts/check-gifts.mjs",
     "prebuild": "node --disable-warning=ExperimentalWarning scripts/facts-db.mjs build && node --disable-warning=ExperimentalWarning scripts/check-posts.mjs && node --disable-warning=ExperimentalWarning scripts/check-golden.mjs && node scripts/check-design.mjs && node scripts/check-slots.mjs && node scripts/check-quiz.mjs && node scripts/check-gifts.mjs",
-    "build": "astro build && node scripts/bundle-steuerung.mjs",
+    "build": "astro build && pagefind --site dist --quiet && node scripts/bundle-steuerung.mjs",
     "preview": "astro preview",
     "post": "node --disable-warning=ExperimentalWarning scripts/generate-post.mjs",
     "db:build": "node --disable-warning=ExperimentalWarning scripts/facts-db.mjs build",
@@ -56,6 +56,7 @@
   "devDependencies": {
     "@anthropic-ai/sdk": "^0.131.0",
     "@types/three": "^0.170.0",
+    "pagefind": "^1.6.0",
     "zod": "^4.6.5"
   }
 }

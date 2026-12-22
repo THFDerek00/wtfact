@@ -217,6 +217,20 @@ const cats = t('de').categories;
       </form>
     </dialog>
 
+    <dialog class="dialog card dialog--wide" data-amazon>
+      <form method="dialog" data-amazon-form>
+        <h2>Amazon-Produkte</h2>
+        <p data-amazon-title></p>
+        <p class="note">Mit Produktnummer führt der Link direkt aufs Produkt statt auf eine Suche. Leer lassen = weiter Suchlink. Das Foto holst du in Amazon über die SiteStripe-Leiste oben, Knopf „Bild“.</p>
+        <div class="amazon-list" data-amazon-list></div>
+        <p class="error" data-amazon-error role="alert" hidden></p>
+        <div class="dialog-actions">
+          <button class="btn" type="submit">Speichern</button>
+          <button class="btn btn--ghost" type="button" data-amazon-cancel>Abbrechen</button>
+        </div>
+      </form>
+    </dialog>
+
     <script>
       import '../../scripts/steuerung';
     </script>
@@ -451,6 +465,11 @@ const cats = t('de').categories;
   .dialog { padding: var(--space-6); width: min(92vw, 440px); color: var(--ink); box-shadow: var(--shadow-xl); }
   .dialog::backdrop { background: color-mix(in srgb, var(--night) 60%, transparent); }
   .dialog h2 { margin-top: 0; }
+  .dialog--wide { width: min(92vw, 640px); }
+  .amazon-list { display: grid; gap: var(--space-4); }
+  .amazon-list :global(fieldset) { display: grid; gap: var(--space-2); margin: 0; padding: var(--space-3) var(--space-4); border: var(--bw-sm) solid var(--line); border-radius: var(--radius-md); }
+  .amazon-list :global(legend) { font-weight: 700; padding: 0 var(--space-1); }
+  .amazon-list :global(input) { width: 100%; }
   .dialog form { display: grid; gap: var(--space-4); }
   .dialog-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 

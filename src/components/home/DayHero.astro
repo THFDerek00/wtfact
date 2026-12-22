@@ -182,7 +182,7 @@ const countText = left > 1 ? xa.count.many.replace('{n}', String(left)) : left =
   }
   .cat-pill { padding: var(--space-1) var(--space-3); background: var(--fest-night); border: var(--bw-sm) solid var(--fest-a); border-radius: var(--radius-pill); color: var(--fest-a); font-family: var(--font-display); font-weight: 700; font-size: var(--fs-sm); transform: rotate(-2deg); }
   .day-word {
-    margin: var(--space-4) calc(-1 * var(--space-6)) 0; font-size: calc(var(--fs-mega) * var(--fit, 1)); text-transform: uppercase;
+    margin: var(--space-4) calc(-1 * var(--space-6)) 0; font-size: calc(var(--fs-dayword) * var(--fit, 1)); text-transform: uppercase;
     text-shadow: var(--shift-mega) var(--shift-mega) 0 var(--fest-a);
     transform: rotate(-3deg); transform-origin: left center;
   }
@@ -191,7 +191,7 @@ const countText = left > 1 ? xa.count.many.replace('{n}', String(left)) : left =
   .day-word[data-len='8'] { --fit: 0.82; }
   .day-word[data-len='9'] { --fit: 0.74; }
   .day-word[data-len='10'] { --fit: 0.68; }
-  .row { margin-top: calc(-1 * var(--space-8)); position: relative; }
+  .row { margin-top: calc(-1 * var(--space-5)); position: relative; }
   .variant { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--space-6); }
   .variant[hidden] { display: none; }
   h1 {
@@ -222,7 +222,7 @@ const countText = left > 1 ? xa.count.many.replace('{n}', String(left)) : left =
   .day-word[data-len='8'] { --fit: 0.82; }
   .day-word[data-len='9'] { --fit: 0.74; }
   .day-word[data-len='10'] { --fit: 0.68; }
-  .row { margin-top: calc(-1 * var(--space-4)); }
+  .row { margin-top: var(--space-4); }
     .acts { width: 100%; }
     .acts .btn { flex: 1 1 auto; }
   }

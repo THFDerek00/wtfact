@@ -19,7 +19,7 @@ selben PR nach. Eine Zeile pro Datei genügt.
 ```
 .github/workflows/   build.yml (PR-Build), deploy.yml (Bauen + Upload IONOS), daily-post.yml (Fakt von Hand)
 brand/               Skripte für Logo, Icons, Social-Grafiken; erzeugte Dateien unter brand/social/, brand/export/
-db/                  facts-schema.sql, facts/<key>.sql, gold/<id>.sql
+db/                  facts-schema.sql, facts/<key>.sql, gold/<id>.sql, amazon.json (feste Amazon-Produktnummern/Fotos, Dashboard)
 docs/                styleguide.md (Ton/Regeln Fakten), design-system.md (Tokens/Design), KARTE.md (diese Datei)
 public/              statische Dateien; public/api/ = PHP-API der Seite; public/brand/ = Logo, Kategorie-Icons
 scripts/             DB-Werkzeug, Prüfungen, Generator, Deploy-Planung
@@ -54,6 +54,8 @@ steuerung/           PHP-Teil des Dashboards (steuerung.wtfact.xyz)
 | WTF-Charts | `[lang]/charts.astro` |
 | Adventskalender | `[lang]/advent.astro` → `components/pages/AdventPage.astro` |
 | Jahresrückblick `/de/rueckblick-2026/`, `/en/year-in-review-2026/` | `de/rueckblick-<Jahr>.astro`, `en/year-in-review-<Jahr>.astro` → `components/pages/ReviewPage.astro` |
+| Fakt-Reihen `/de/reihen/<slug>/`, `/en/series/<slug>/` und Übersicht `/de/reihen/`, `/en/series/` | `de/reihen/[series].astro`, `de/reihen/index.astro` (+ `en/series/…`) → `components/pages/SeriesPage.astro`, `SeriesHub.astro` |
+| Suche `/de/suche/`, `/en/search/` (Pagefind, Index beim Bauen nach `dist/pagefind/`) | `de/suche.astro`, `en/search.astro` → `components/pages/SearchPage.astro` |
 | Themenseiten für Google `/de/fakten/<thema>/`, `/en/facts/<topic>/` und Übersicht `/de/fakten/`, `/en/facts/` | `de/fakten/[topic].astro`, `de/fakten/index.astro` (+ `en/facts/…`) → `components/pages/TopicPage.astro`, `TopicsHub.astro` |
 | Fakten-Duell `/de/duell/`, `/en/duel/` | `de/duell.astro`, `en/duel.astro` → `components/pages/DuelPage.astro`; Vorschaubild `og/duell/[lang].png.ts` |
 | Spiele / Ich / Geschenke | `de/spiele.astro`, `de/ich.astro`, `de/geschenke.astro` (+ `en/games`, `en/me`, `en/gifts`) → `components/pages/*` |
@@ -63,26 +65,26 @@ steuerung/           PHP-Teil des Dashboards (steuerung.wtfact.xyz)
 | Dashboard-Oberfläche | `steuerung/index.astro` |
 | Weiterleitungen alter Adressen | `astro.config.mjs` (`redirects`) |
 
-**Daten (`src/data/`)**: `topics.ts` (Themenseiten: Zuordnung der Fakten, SEO-Texte, Amazon-Produkte, Adressen), `holidays.ts` (Feiertagskalender + Farbwelten), `advent.ts` (Türchen, Quiz, Schätzen, Wichtel),
+**Daten (`src/data/`)**: `topics.ts` (Themenseiten: Zuordnung der Fakten, SEO-Texte, Amazon-Produkte, Adressen), `series.ts` (Fakt-Reihen: handverlesene, sortierte Listen), `holidays.ts` (Feiertagskalender + Farbwelten), `advent.ts` (Türchen, Quiz, Schätzen, Wichtel),
 `halloween.ts` (Kürbis-Verstecke), `gifts.ts` (Geschenkfinder samt Quiz-Personen), `quiz.ts` + `quiz-wof.ts` + `quiz-first.ts`
 (Wahr oder Fake / Was war zuerst, samstags 5 neue), `corrections.ts` (Korrekturen-Seite),
 `fest-art*.ts` (eigene SVG-Grafiken für Feiertage/Kategorien, Regeln oben in `fest-art.ts`).
 
 **Texte (`src/i18n/`)**: `ui.ts` (alle UI-Texte DE/EN, Kategorienamen, Slogan, Cookie-Banner), `extras.ts`
-(Spiele, Ich, Serie, Geschenkfinder, Tagesleiste), `duel.ts` (Fakten-Duell), `advent.ts`, `halloween.ts`, `topics.ts` (Themenseiten),
+(Spiele, Ich, Serie, Geschenkfinder, Tagesleiste), `duel.ts` (Fakten-Duell), `advent.ts`, `halloween.ts`, `topics.ts` (Themenseiten), `series.ts` (Fakt-Reihen),
 `review.ts` (Jahresrückblick, `REVIEW_YEARS`, `reviewPath`, Hinweiszeitraum 15.12.–15.1.).
 
 **Browser-Skripte (`src/scripts/`)**: `community.ts` (Daumen, Abstimmung → API), `fame.ts` (WTF-Charts),
 `quiz.ts`, `duel.ts` (Fakten-Duell: Link-Format, Runden), `tageszahl.ts`, `streak.ts` (Serie/Ränge, `markActive()`), `gold.ts`, `jumper.ts` (Science Jumper),
-`advent.ts`, `xmas.ts`, `halloween.ts`, `consent.ts` (Cookie-Einwilligung), `steuerung.ts` + `steuerung-3d.ts` (Dashboard).
+`advent.ts`, `xmas.ts`, `halloween.ts`, `consent.ts` (Cookie-Einwilligung), `saved.ts` (Merkliste), `steuerung.ts` + `steuerung-3d.ts` (Dashboard).
 
 **Komponenten (`src/components/`)**
 
 - Werbung/Amazon: `ProductBox.astro` (Produkte unter dem Fakt), `ProductTeaser.astro` (Kachel weiter oben),
   `AdCard.astro` (Werbekarte auf der Startseite); Tags in `src/config.ts`, Bilder in `src/product-art.ts`.
-- Faktseite: `Thumbs.astro`, `ShareBar.astro`, `RabbitHole.astro`, `NewBadge.astro`, `PostCard.astro` (Karte überall).
+- Faktseite: `Thumbs.astro`, `FactActions.astro` (Merken, WhatsApp, Pinterest, Link kopieren nach dem Text), `NextBar.astro` (Nächster Fakt + „heute gelesen“), `ShareBar.astro` (Rückblick, Gold-Fakten), `RabbitHole.astro`, `NewBadge.astro`, `PostCard.astro` (Karte überall).
 - Startseite `home/`: `DayHero`, `DayStrip`, `TodayNew`, `FactOfDay`, `WeekBlock`, `GameOfDay`, `TrueOrFake`,
-  `WhatFirst`, `Labor` (alle Fakten), `CatsGrid`, `SpecialTeaser` (Geschenkfinder Nov/Dez), `ReviewTeaser`
+  `WhatFirst`, `Labor` (alle Fakten; nur die ersten Kacheln im HTML, Rest baut der Browser), `CatsGrid` (nur noch Kategorienseite), `SpecialTeaser` (Geschenkfinder Nov/Dez), `ReviewTeaser`
   (Jahresrückblick 15.12.–15.1.), `AdventStrip`.
 - Charts: `Vote.astro`, `TopTen.astro`, `QuizCharts.astro`.
 - Spiele `games/`: `NumberGame` (Tageszahl), `Jumper` (Science Jumper), `YouNumbers` (Du in Zahlen); `GoldShelf.astro`.
@@ -120,7 +122,9 @@ steuerung/           PHP-Teil des Dashboards (steuerung.wtfact.xyz)
 | Feiertag / Sonderfakt | `src/data/holidays.ts`, `src/data/fest-art-*.ts`, `src/components/Fest*.astro`; README „Feiertage und Grusel“ |
 | Advent / Weihnachten | `src/data/advent.ts`, `src/i18n/advent.ts`, `src/components/pages/AdventPage.astro`, `src/components/xmas/`, `src/scripts/advent.ts`, `xmas.ts`; README „Adventskalender“ |
 | Halloween | `src/data/halloween.ts`, `src/i18n/halloween.ts`, `src/components/halloween/`, `src/scripts/halloween.ts` |
-| Amazon-Werbung, Partner-Tag | `src/config.ts` (`SITE.amazon`), `ProductBox.astro`, `ProductTeaser.astro`, `AdCard.astro`, `src/product-art.ts`; Produkte selbst in der Tabelle `products` (Fakt-SQL) |
+| Amazon-Werbung, Partner-Tag | `src/config.ts` (`SITE.amazon`), `ProductBox.astro`, `ProductTeaser.astro`, `AdCard.astro`, `src/product-art.ts`; Produkte selbst in der Tabelle `products` (Fakt-SQL); feste Produktnummer und Foto je Produkt (nur DE) in `db/amazon.json`, gepflegt über das Dashboard (Knopf „Amazon“, Route `amazon` in `steuerung/api.php`) |
+| Fakt-Reihe anlegen oder ändern | `src/data/series.ts` (Regeln oben), `src/components/pages/SeriesPage.astro`, `src/i18n/series.ts` |
+| Suche, Merkliste | `src/components/pages/SearchPage.astro` (Pagefind, `data-pagefind-body` in der Faktseite, `build` in `package.json`); `src/scripts/saved.ts`, `FactActions.astro`, Abschnitt `#merkliste` in `MePage.astro` |
 | Cookie-Banner, Tracking (GA4, Clarity, Meta, Umami) | `src/config.ts` (`consent`, `umami`), `CookieConsent.astro`, `src/scripts/consent.ts`, `src/pages/[lang]/datenschutz.astro` |
 | Farben, Schriften, Abstände | `docs/design-system.md`, `src/styles/global.css`, `scripts/check-design.mjs` |
 | UI-Text ändern | `src/i18n/ui.ts` (bzw. `extras.ts`, `advent.ts`, `halloween.ts`) |

@@ -13,6 +13,7 @@
 //   POST ?r=delete      { key }                  löschen (nur Pool und offline)
 //   POST ?r=merge       { number }               Wochen-PR mit neuen Fakten übernehmen
 //   POST ?r=deploy                               Seite jetzt neu bauen und hochladen
+//   POST ?r=amazon      { key, pos, asin, img }  feste Amazon-Produktnummer und Foto für ein Produkt (leer = Suchlink)
 //   GET  ?r=cron&token=…                         für die geplante Aufgabe in Plesk: lädt hoch, wenn ein Fakt fällig ist
 //
 // Jede Änderung ist ein Commit auf main (lib/facts.php). Der Upload zu IONOS folgt automatisch.
@@ -131,10 +132,16 @@ if ($route === 'state' && $method === 'GET') {
     $community = community_counts();
     $ratings = $community['ratings'] ?? null;
     $facts = list_facts($db, $live);
+    $products = products_by_fact($db);
+    $amazon = amazon_map($m);
     foreach ($facts as &$f) {
         $r = $ratings[$f['key']] ?? ['like' => 0, 'meh' => 0];
         $f['like'] = $r['like'];
         $f['meh'] = $r['meh'];
+        $f['products'] = array_map(function ($p) use ($amazon, $f) {
+            $a = $amazon[$f['key']][(string) $p['pos']] ?? [];
+            return $p + ['asin' => $a['asin'] ?? '', 'img' => $a['img'] ?? ''];
+        }, $products[$f['key']] ?? []);
     }
     unset($f);
     $prs = [];
@@ -256,6 +263,35 @@ if ($route === 'merge' && $method === 'POST') {
     if ($status !== 200) fail('merge-failed', 409, ['message' => $data['message'] ?? '']);
     mirror(true);
     out(['ok' => true]);
+}
+
+if ($route === 'amazon' && $method === 'POST') {
+    $b = body();
+    $key = require_key();
+    $pos = is_int($b['pos'] ?? null) ? $b['pos'] : 0;
+    $asin = strtoupper(trim(str($b['asin'] ?? '')));
+    $img = trim(str($b['img'] ?? ''));
+    // Produktnummer aus einem kompletten Amazon-Link herausziehen (…/dp/B0XXXXXXXX…)
+    if (preg_match('~/(?:dp|gp/product)/([A-Z0-9]{10})~i', $asin, $mm)) $asin = strtoupper($mm[1]);
+    if ($pos < 1 || $pos > 9) fail('bad-request');
+    if ($asin !== '' && !preg_match('/^[A-Z0-9]{10}$/', $asin)) fail('bad-asin');
+    if ($img !== '' && !preg_match('~^https://(m\.media-amazon\.com|images-[a-z]{2}\.ssl-images-amazon\.com)/images/~', $img)) fail('bad-image');
+    for ($try = 0; $try < 3; $try++) {
+        $m = mirror(true);
+        $db = facts_db($m);
+        $title = fact_title($db, $key);
+        $map = amazon_map($m);
+        if ($asin === '' && $img === '') {
+            unset($map[$key][(string) $pos]);
+            if (empty($map[$key])) unset($map[$key]);
+        } else {
+            $map[$key][(string) $pos] = array_filter(['asin' => $asin, 'img' => $img]);
+        }
+        ksort($map);
+        $json = json_encode((object) $map, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . "\n";
+        if (commit_files($m, [AMAZON_PATH => $json], "Steuerung: Amazon-Produkt $pos für {$title}" . ($asin !== '' ? " ($asin)" : ' entfernt'))) out(['ok' => true]);
+    }
+    fail('conflict', 409);
 }
 
 if ($route === 'deploy' && $method === 'POST') {

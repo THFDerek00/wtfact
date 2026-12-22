@@ -36,7 +36,7 @@ const data = Object.fromEntries(
     const facts = (doors[n] ?? []).map((key) => byKey.get(key)).filter((p) => !!p).map((p) => ({
       key: p.data.translationKey, title: p.data.title, hook: p.data.hook, url: postUrl(p), emoji: p.data.emoji,
       cat: ui.categories[p.data.category], catCls: `cat-${p.data.category}`,
-      products: kindOf(n) === 'gift' ? p.data.products.map((pr) => ({ name: pr.name, why: pr.why, url: amazonUrl(lang, pr.query) })) : [],
+      products: kindOf(n) === 'gift' ? p.data.products.map((pr) => ({ name: pr.name, why: pr.why, url: amazonUrl(lang, pr.query, pr.asin) })) : [],
     }));
     const quiz = (QUIZ[year]?.[n] ?? []).map((q) => ({ text: q.text[lang], ok: q.true, url: firstUrl(q.door) }));
     const g = GUESS[year]?.[n];

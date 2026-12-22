@@ -1,0 +1,87 @@
+---
+// Leiste direkt nach dem Text der Faktseite (Wunsch von Eric, 2026-12-22, Plan Phase 3 und 4): Merken (Herz, Merkliste in
+// src/scripts/saved.ts), WhatsApp, Pinterest, Link kopieren. Vorher stand nur ein Teilen-Knopf ganz unten bei den Quellen.
+import type { Lang } from '../config';
+
+import { t } from '../i18n/ui';
+import Icon from './Icon.astro';
+interface Props { lang: Lang; factKey: string; url: string; title: string; emoji: string; category: string; image: string }
+const { lang, factKey, url, title, emoji, category, image } = Astro.props;
+const ui = t(lang);
+const fp = ui.factPage;
+const abs = new URL(url, Astro.site).href;
+const wa = `https://wa.me/?text=${encodeURIComponent(`${title} 🤯 ${abs}`)}`;
+const pin = `https://www.pinterest.com/pin/create/button/?url=${encodeURIComponent(abs)}&media=${encodeURIComponent(new URL(image, Astro.site).href)}&description=${encodeURIComponent(title)}`;
+---
+<div class="actions" role="group" aria-label={fp.actions} data-fact-actions
+  data-save={JSON.stringify({ k: factKey, u: url, t: title, e: emoji, c: category })} data-copied={ui.copied}>
+  <button class="act act--save" type="button" aria-pressed="false" data-save-btn data-on={fp.saved} data-off={fp.save}
+    data-umami-event="save" data-umami-event-fact={factKey}>
+    <Icon name="heart" /> <span data-save-label>{fp.save}</span>
+  </button>
+  <a class="act act--wa" href={wa} target="_blank" rel="noopener" data-umami-event="share" data-umami-event-via="whatsapp" data-umami-event-fact={factKey}>
+    <Icon name="message-circle" /> {fp.whatsapp}
+  </a>
+  <a class="act act--pin" href={pin} target="_blank" rel="noopener" data-umami-event="share" data-umami-event-via="pinterest" data-umami-event-fact={factKey}>
+    <Icon name="pin" /> {fp.pinterest}
+  </a>
+  <button class="act" type="button" data-copy data-umami-event="share" data-umami-event-via="copy" data-umami-event-fact={factKey}>
+    <Icon name="link" /> <span data-copy-label>{fp.copyLink}</span>
+  </button>
+</div>
+
+<script>
+  import { isSaved, toggleSaved, SAVED_EVENT } from '../scripts/saved';
+  document.querySelectorAll<HTMLElement>('[data-fact-actions]').forEach((root) => {
+    const f = JSON.parse(root.dataset.save!);
+    const btn = root.querySelector<HTMLButtonElement>('[data-save-btn]')!;
+    const label = btn.querySelector<HTMLElement>('[data-save-label]')!;
+    const show = () => {
+      const on = isSaved(f.k);
+      btn.setAttribute('aria-pressed', String(on));
+      label.textContent = (on ? btn.dataset.on : btn.dataset.off) ?? '';
+    };
+    btn.addEventListener('click', () => {
+      toggleSaved(f);
+      btn.classList.remove('pop');
+      void btn.offsetWidth;
+      btn.classList.add('pop');
+    });
+    addEventListener(SAVED_EVENT, show);
+    show();
+    const copy = root.querySelector<HTMLButtonElement>('[data-copy]')!;
+    const cl = copy.querySelector<HTMLElement>('[data-copy-label]')!;
+    const orig = cl.textContent;
+    copy.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(location.href.split('#')[0]);
+        cl.textContent = root.dataset.copied ?? 'OK';
+        setTimeout(() => (cl.textContent = orig), 2500);
+      } catch {}
+    });
+  });
+</script>
+
+<style>
+  .actions { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: var(--space-8) 0 var(--space-2); padding-top: var(--space-6); border-top: var(--bw-sm) dashed var(--line); }
+  .act {
+    display: inline-flex; align-items: center; gap: var(--space-2); min-height: var(--space-11); padding: 0 var(--space-4);
+    border: var(--bw) solid var(--line); border-radius: var(--radius-pill); background: var(--surface); color: var(--ink);
+    font-family: var(--font-display); font-size: var(--fs-md); font-weight: 700; text-decoration: none; cursor: pointer;
+    box-shadow: var(--shadow-xs); transition: transform var(--dur) var(--ease), box-shadow var(--dur) var(--ease), background var(--dur) var(--ease);
+  }
+  .act:hover { transform: translate(-2px, -2px); box-shadow: var(--shadow-md); }
+  .act:active { transform: translate(1px, 1px); box-shadow: none; }
+  .act--save { background: var(--yellow); color: var(--on-accent); }
+  .act--save[aria-pressed="true"] { background: var(--pink); color: var(--on-accent); }
+  .act--save[aria-pressed='true'] :global(.icon) { fill: currentColor; }
+  .act--save.pop :global(.icon) { animation: pop var(--dur) var(--ease-pop); }
+  .act--wa:hover { background: var(--lime); color: var(--on-accent); }
+  .act--pin:hover { background: var(--pink); color: var(--on-accent); }
+  @keyframes pop { 50% { transform: scale(1.5); } }
+  @media (max-width: 560px) {
+    .actions { display: grid; grid-template-columns: 1fr 1fr; }
+    .act { justify-content: center; }
+  }
+  @media (prefers-reduced-motion: reduce) { .act--save.pop :global(.icon) { animation: none; } }
+</style>

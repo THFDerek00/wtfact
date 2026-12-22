@@ -41,6 +41,7 @@ const tiles: { id: string; href: string; emoji: string; cat: string; fest?: stri
 ];
 const nav = [
   { id: 'serie', label: m.nav.streak, icon: 'flame' },
+  { id: 'merkliste', label: m.nav.saved, icon: 'heart' },
   { id: 'abzeichen', label: m.nav.badges, icon: 'award' },
   { id: 'gold', label: m.nav.gold, icon: 'sparkles' },
   { id: 'rekorde', label: m.nav.records, icon: 'trophy' },
@@ -85,6 +86,16 @@ const texts = {
   </section>
   <JumpNav label={e.games.jump} items={nav} />
 
+  <!-- Merkliste (2026-12-22): füllt das Skript unten aus src/scripts/saved.ts -->
+  <section class="sec sec--paper saved-sec" id="merkliste" data-edge="left" data-saved-list data-remove={m.savedRemove} data-lang={lang}>
+    <div class="wrap">
+      <h2 class="mh">{m.saved} <span class="saved-n" data-saved-n></span></h2>
+      <p class="hint hint--paper">{m.savedHint}</p>
+      <ul class="saved" data-saved-ul></ul>
+      <p class="saved-empty" data-saved-empty>{m.savedEmpty}</p>
+    </div>
+  </section>
+
   <section class="sec sec--night badges-sec" id="abzeichen" data-edge data-me data-cats={JSON.stringify(cats)} data-texts={JSON.stringify(texts)} data-rank-at={JSON.stringify(RANK_AT)}>
     <div class="wrap">
       <h2 class="mh">{m.badges}</h2>
@@ -126,6 +137,42 @@ const texts = {
 </Base>
 
 <script>
+  import { savedList, removeSaved, SAVED_EVENT } from '../../scripts/saved';
+  const savedSec = document.querySelector<HTMLElement>('[data-saved-list]');
+  if (savedSec) {
+    const ul = savedSec.querySelector<HTMLElement>('[data-saved-ul]')!;
+    const savedLang = savedSec.dataset.lang!;
+    const draw = () => {
+      // nur Fakten der Sprache dieser Seite (Adressen beginnen mit /de/ bzw. /en/)
+      const list = savedList().filter((f) => f.u.startsWith(`/${savedLang}/`));
+      ul.replaceChildren(...list.map((f) => {
+        const li = document.createElement('li');
+        const a = document.createElement('a');
+        a.className = 'saved-card card';
+        a.href = f.u;
+        const em = document.createElement('span');
+        em.className = `saved-emoji cat-${f.c}`;
+        em.setAttribute('aria-hidden', 'true');
+        em.textContent = f.e;
+        const tt = document.createElement('span');
+        tt.className = 'saved-title';
+        tt.textContent = f.t;
+        a.append(em, tt);
+        const x = document.createElement('button');
+        x.type = 'button';
+        x.className = 'saved-x';
+        x.setAttribute('aria-label', `${savedSec.dataset.remove}: ${f.t}`);
+        x.textContent = '×';
+        x.addEventListener('click', () => removeSaved(f.k));
+        li.append(a, x);
+        return li;
+      }));
+      savedSec.querySelector<HTMLElement>('[data-saved-empty]')!.hidden = list.length > 0;
+      savedSec.querySelector<HTMLElement>('[data-saved-n]')!.textContent = list.length ? String(list.length) : '';
+    };
+    addEventListener(SAVED_EVENT, draw);
+    draw();
+  }
   import { streakInfo, rankFor, BADGE_AT } from '../../scripts/streak';
   import { readKeys } from '../../scripts/fame';
   import { stats } from '../../scripts/tageszahl';
@@ -207,6 +254,20 @@ const texts = {
   .xp i { display: block; height: 100%; width: calc(var(--fill, 0) * 100%); background: var(--fest-a); }
   .r-next { margin: var(--space-2) 0 0; font-weight: 700; font-size: var(--fs-sm); }
   .mh { margin: 0 0 var(--space-2); font-size: var(--fs-display-sm); }
+  .saved-sec { padding-block: var(--space-10) calc(var(--space-10) + var(--edge)); }
+  .hint.hint--paper { color: var(--muted); }
+  .saved-n { display: inline-grid; place-items: center; min-width: 1.6em; padding: 0 var(--space-2); border-radius: var(--radius-pill); background: var(--pink); color: var(--on-accent); font-size: var(--fs-lg); vertical-align: middle; }
+  .saved-n:empty { display: none; }
+  .saved { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr)); gap: var(--space-4); }
+  .saved :global(li) { position: relative; }
+  .saved :global(.saved-card) { display: flex; align-items: center; gap: var(--space-4); height: 100%; padding: var(--space-3) var(--space-10) var(--space-3) var(--space-3); color: var(--ink); text-decoration: none; transition: transform var(--dur) var(--ease); }
+  .saved :global(.saved-card:hover) { transform: translate(-2px, -2px); }
+  .saved :global(.saved-emoji) { display: grid; place-items: center; flex: 0 0 auto; width: var(--space-12); aspect-ratio: 1; border: var(--bw-sm) solid var(--line); border-radius: var(--radius-sm); font-size: var(--fs-2xl); }
+  .saved :global(.saved-title) { font-family: var(--font-display); font-weight: 700; font-size: var(--fs-md); line-height: 1.2; }
+  .saved :global(.saved-x) { position: absolute; top: var(--space-2); right: var(--space-2); width: var(--space-8); height: var(--space-8); border: var(--bw-sm) solid var(--line); border-radius: 50%; background: var(--surface); color: var(--ink); font-size: var(--fs-lg); line-height: 1; cursor: pointer; }
+  .saved :global(.saved-x:hover) { background: var(--pink); color: var(--on-accent); }
+  .saved-empty { margin: 0; padding: var(--space-5); border: var(--bw-sm) dashed var(--line); border-radius: var(--radius-md); color: var(--muted); }
+  .saved-empty[hidden] { display: none; }
   .hint { margin: 0 0 var(--space-7); color: var(--on-night-muted); }
   .badges-sec, .records { padding: var(--space-12) 0; }
   .badges { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr)); gap: var(--space-7) var(--space-4); }

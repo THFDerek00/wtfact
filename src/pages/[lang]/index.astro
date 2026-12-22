@@ -1,6 +1,6 @@
 ---
 // Startseite im Design „E“ (Wunsch von Eric, 2026-10-10). Reihenfolge und Flächen:
-// Datum (DayHero) → Tagesleiste → in der Weihnachtszeit Türchen-Leiste (AdventStrip), in der Gruselwoche Kürbis-Leiste (SpookyStrip) → montags Abstimmung → Fakt des Tages → Heute neu → Geschenkfinder-Hinweis (Nov./Dez.) → Jahresrückblick-Hinweis (15.12.–15.1.)
+// Seit 2026-12-22: Datum (DayHero) → Tagesleiste → Fakt des Tages → in der Weihnachtszeit Türchen-Leiste (AdventStrip), in der Gruselwoche Kürbis-Leiste (SpookyStrip) → montags Abstimmung → Heute neu → Geschenkfinder-Hinweis (Nov./Dez.) → Jahresrückblick-Hinweis (15.12.–15.1.)
 // → Labor → Spiel des Tages (Tageszahl, Wahr oder Fake, Was war zuerst) → Woche → Kategorien. Regeln: docs/design-system.md.
 // Seit 2026-10-21 (Wunsch von Eric): Tagesleiste neu, die beiden Quiz-Abschnitte stecken im „Spiel des Tages“.
 import Base from '../../layouts/Base.astro';
@@ -14,14 +14,16 @@ import SpookyStrip from '../../components/halloween/SpookyStrip.astro';
 import GoldPumpkin from '../../components/halloween/GoldPumpkin.astro';
 import GameOfDay from '../../components/home/GameOfDay.astro';
 import WeekBlock from '../../components/home/WeekBlock.astro';
-import CatsGrid from '../../components/home/CatsGrid.astro';
 import SpecialTeaser from '../../components/home/SpecialTeaser.astro';
 import ReviewTeaser from '../../components/home/ReviewTeaser.astro';
 import Vote from '../../components/Vote.astro';
 import Icon from '../../components/Icon.astro';
-import { LANGS, type Lang } from '../../config';
-import { t, catsPath, chartsPath } from '../../i18n/ui';
-import { postsFor } from '../../lib';
+import { LANGS, SITE, type Lang } from '../../config';
+import { t, catsPath, chartsPath, searchPath } from '../../i18n/ui';
+import { postsFor, topicsFor, seriesFor } from '../../lib';
+import { seriesPath, seriesHubPath } from '../../data/series';
+import { st } from '../../i18n/series';
+import { topicPath } from '../../data/topics';
 
 export function getStaticPaths() {
   return LANGS.map((lang) => ({ params: { lang } }));
@@ -31,28 +33,57 @@ const ui = t(lang);
 const posts = await postsFor(lang);
 const catsUrl = catsPath(lang);
 const chartsUrl = chartsPath(lang);
+const topics = await topicsFor(lang);
+const series = await seriesFor(lang);
+// Für Google: Name der Seite und Suchfeld (Sitelinks-Suchbox), Ziel ist die Suche mit ?q=
+const jsonLd = [{
+  '@context': 'https://schema.org',
+  '@type': 'WebSite',
+  name: SITE.name,
+  url: new URL(`/${lang}/`, Astro.site).href,
+  inLanguage: lang,
+  potentialAction: { '@type': 'SearchAction', target: `${new URL(searchPath(lang), Astro.site).href}?q={search_term_string}`, 'query-input': 'required name=search_term_string' },
+}];
 ---
-<Base lang={lang}>
+<Base lang={lang} jsonLd={jsonLd}>
   <DayHero lang={lang} catsUrl={catsUrl} posts={posts}><DayStrip lang={lang} /></DayHero>
+  <!-- Seit 2026-12-22 steht der Fakt des Tages direkt unter dem Kopf (vorher erst nach Türchen-Leiste und Abstimmung,
+       am Handy rund zwei Bildschirme tiefer). Geschenkfinder- und Rückblick-Hinweis stehen jetzt hinter „Heute neu“. -->
+  <FactOfDay lang={lang} posts={posts} />
   <AdventStrip lang={lang} />
   <SpookyStrip lang={lang} />
   <section class="sec sec--pink monvote" data-edge data-focus-day="1">
     <span class="focus-tag">{ui.home.dayFocus}</span>
     <div class="wrap"><Vote lang={lang} posts={posts} /></div>
   </section>
-  <FactOfDay lang={lang} posts={posts} />
   <TodayNew lang={lang} posts={posts} allUrl="#facts" />
   <SpecialTeaser lang={lang} />
   <ReviewTeaser lang={lang} />
   <Labor lang={lang} posts={posts} catsUrl={catsUrl} />
   <GameOfDay lang={lang} posts={posts} />
   <WeekBlock lang={lang} posts={posts} chartsUrl={chartsUrl} />
+  <!-- Seit 2026-12-22 keine zweite Kachel-Wand mit allen Kategorien mehr (die stehen schon als Filter im Labor), sondern
+       eine schlanke Leiste mit den Themenseiten. Bringt Google interne Links auf die Themenseiten. -->
   <section class="sec sec--night cats-sec" data-edge="left" data-focus-day="0">
     <span class="focus-tag">{ui.home.dayFocus}</span>
     <GoldPumpkin lang={lang} />
     <div class="wrap">
       <div class="sec-head"><h2>{ui.home.catsTitle}</h2><a class="more-link" href={catsUrl}>{ui.home.allCategories} <Icon name="chevron-right" /></a></div>
-      <CatsGrid lang={lang} posts={posts} />
+      <ul class="topics">
+        {topics.map(({ topic, posts: tp }) => (
+          <li><a class:list={['chip', `cat-${topic.color}`]} href={topicPath(lang, topic)}><span aria-hidden="true">{topic.emoji}</span> {topic[lang].name} <small>{tp.length}</small></a></li>
+        ))}
+      </ul>
+      {series.length > 0 && (
+        <>
+          <div class="sec-head series-head"><h2>{st(lang).hubName}</h2><a class="more-link" href={seriesHubPath(lang)}>{st(lang).all} <Icon name="chevron-right" /></a></div>
+          <ul class="topics">
+            {series.map(({ series: s, posts: sp }) => (
+              <li><a class:list={['chip', `cat-${s.color}`]} href={seriesPath(lang, s)}><span aria-hidden="true">{s.emoji}</span> {s[lang].name} <small>{sp.length}</small></a></li>
+            ))}
+          </ul>
+        </>
+      )}
     </div>
   </section>
 </Base>
@@ -62,6 +93,11 @@ const chartsUrl = chartsPath(lang);
   .monvote { padding-block: var(--space-10); }
   .monvote:has(.wrap > [hidden]) { display: none; }
   .monvote :global(.vote) { border-color: var(--on-accent); box-shadow: var(--shadow-2xl); margin-top: calc(-1 * var(--bleed) - var(--space-10)); position: relative; z-index: 2; }
-  .cats-sec { padding-block: calc(var(--space-12) + var(--space-4)) calc(var(--space-12) + var(--space-8)); }
+  .cats-sec { padding-block: var(--space-12) calc(var(--space-12) + var(--space-4)); }
   .cats-sec h2 { color: var(--on-night); }
+  .topics { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--space-3); }
+  .topics .chip { padding: var(--space-2) var(--space-4); font-size: var(--fs-md); font-weight: 700; text-decoration: none; box-shadow: var(--shadow-xs); }
+  .topics .chip:hover { transform: translate(-2px, -2px); box-shadow: var(--shadow-md); }
+  .series-head { margin-top: var(--space-10); }
+  .topics small { font-size: var(--fs-xs); opacity: 0.8; }
 </style>

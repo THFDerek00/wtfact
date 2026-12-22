@@ -3,7 +3,6 @@
 // Geschenkfinder-Hinweis. Ob er sichtbar ist, entscheidet der Browser nach dem deutschen Datum (reviewTeaserYear),
 // damit er auch ohne neuen Build erscheint und verschwindet. Seite: src/components/pages/ReviewPage.astro.
 import Icon from '../Icon.astro';
-import FestDeco from '../FestDeco.astro';
 import type { Lang } from '../../config';
 import { rt, fill, reviewPath, reviewTeaserYear, REVIEW_YEARS } from '../../i18n/review';
 import { berlinDay } from '../../week';
@@ -14,7 +13,6 @@ const year = REVIEW_YEARS[REVIEW_YEARS.length - 1];
 const showNow = reviewTeaserYear(berlinDay()) === year;
 ---
 <section class="sec fest-sky special" data-fest="fest" data-edge data-review-teaser={year} hidden={!showNow}>
-  <FestDeco deco={['trophy', 'crown', 'star', 'sparkle']} size="lg" />
   <div class="wrap row">
     <span class="emoji" aria-hidden="true">🏆</span>
     <div class="text">
@@ -33,20 +31,22 @@ const showNow = reviewTeaserYear(berlinDay()) === year;
 </script>
 <style>
   .special[hidden] { display: none; }
-  .special { padding-block: var(--space-10) calc(var(--space-10) + var(--edge)); --fest-glow-y: 60%; }
+  /* Seit 2026-12-22 eine schmale Leiste statt eines vollen Abschnitts (Startseite war zu lang) */
+  .special { padding-block: var(--space-6) calc(var(--space-6) + var(--edge)); --fest-glow-y: 60%; }
   .special .row { position: relative; z-index: 1; }
   .row { display: grid; grid-template-columns: auto 1fr auto; gap: var(--space-6); align-items: center; }
-  .emoji { position: relative; display: inline-block; justify-self: start; font-size: var(--fs-emoji-lg); transform: rotate(-8deg); filter: var(--emoji-shadow); }
+  .emoji { position: relative; display: inline-block; justify-self: start; font-size: var(--fs-emoji-sm); transform: rotate(-8deg); filter: var(--emoji-shadow); }
   .emoji::before {
     content: ''; position: absolute; inset: -40%; z-index: -1; border-radius: 50%;
     background: radial-gradient(circle closest-side, color-mix(in srgb, var(--fest-a) 55%, transparent), transparent);
   }
   .chip--new { background: var(--fest-b); color: var(--on-accent); border-color: var(--on-accent); }
   .btn--go { background: var(--fest-a); color: var(--on-accent); }
-  h2 { margin: var(--space-2) 0; font-size: var(--fs-display-sm); }
-  p { margin: 0; max-width: var(--measure); font-weight: 600; color: var(--on-night); }
+  h2 { margin: var(--space-1) 0 0; font-size: var(--fs-xl); }
+  p { margin: 0; max-width: var(--measure); font-weight: 600; color: var(--on-night); font-size: var(--fs-md); }
   @media (max-width: 760px) {
-    .row { grid-template-columns: 1fr; }
-    .emoji { font-size: var(--fs-emoji-md); }
+    .row { grid-template-columns: auto 1fr; gap: var(--space-4); }
+    .row .btn { grid-column: 1 / -1; }
+    p { display: none; }
   }
 </style>

@@ -10,16 +10,27 @@ const { lang } = Astro.props;
 const ui = t(lang).consent;
 const services = Object.fromEntries(Object.entries(SITE.consent).filter(([, id]) => id));
 const keys = Object.keys(services) as (keyof typeof SITE.consent)[];
+// Seit 2026-12-22 eine Leiste am unteren Rand statt eines Fensters über dem Inhalt: Titel des Fakts bleibt sichtbar.
+const list = keys.map((k) => ui.shortNames[k]);
+const names = list.length > 1 ? `${list.slice(0, -1).join(', ')} ${ui.and} ${list.at(-1)}` : list[0] ?? '';
 ---
 {keys.length > 0 && (
-  <section class="consent card" role="dialog" aria-labelledby="consent-title" data-consent={JSON.stringify(services)} hidden>
-    <h2 id="consent-title" class="head-small">{ui.title}</h2>
-    <p>{ui.text}</p>
-    <ul>{keys.map((k) => <li>{ui.services[k]}</li>)}</ul>
-    <p>{`${ui.after} `}<a href={`/${lang}/datenschutz/`}>{ui.more}</a>.</p>
-    <div class="choices">
-      <button class="btn" type="button" data-consent-choice="necessary">{ui.necessary}</button>
-      <button class="btn" type="button" data-consent-choice="all">{ui.all}</button>
+  <section class="consent" role="dialog" aria-labelledby="consent-title" data-consent={JSON.stringify(services)} hidden>
+    <div class="wrap c-in">
+      <div class="c-text">
+        <h2 id="consent-title" class="head-small">{ui.title}</h2>
+        <p>{ui.short(names)} <a href={`/${lang}/datenschutz/`}>{ui.more}</a></p>
+        <details>
+          <summary>{ui.details}</summary>
+          <p>{ui.text}</p>
+          <ul>{keys.map((k) => <li>{ui.services[k]}</li>)}</ul>
+          <p>{ui.after}</p>
+        </details>
+      </div>
+      <div class="choices">
+        <button class="btn" type="button" data-consent-choice="necessary">{ui.necessary}</button>
+        <button class="btn" type="button" data-consent-choice="all">{ui.all}</button>
+      </div>
     </div>
   </section>
 )}
@@ -30,18 +41,26 @@ const keys = Object.keys(services) as (keyof typeof SITE.consent)[];
 
 <style>
   .consent {
-    position: fixed; z-index: 7; right: var(--gutter); bottom: var(--space-5);
-    width: min(36rem, 100% - 2 * var(--gutter)); max-height: calc(100dvh - 2 * var(--space-5)); overflow-y: auto;
-    padding: var(--space-5) var(--space-6); box-shadow: var(--shadow-lg); font-size: var(--fs-sm);
+    position: fixed; z-index: 7; left: 0; right: 0; bottom: 0; max-height: 70dvh; overflow-y: auto;
+    padding-block: var(--space-4); background: var(--surface); color: var(--ink);
+    border-top: var(--bw-strong) solid var(--on-accent); box-shadow: var(--shadow-lg); font-size: var(--fs-sm);
   }
   .consent[hidden] { display: none; }
-  h2 { margin: 0 0 var(--space-2); font-size: var(--fs-lg); }
-  p { margin: 0 0 var(--space-3); }
-  ul { margin: 0 0 var(--space-3); padding-left: var(--space-5); }
+  .c-in { display: flex; gap: var(--space-6); align-items: center; }
+  .c-text { flex: 1; min-width: 0; }
+  h2 { margin: 0 0 var(--space-1); font-size: var(--fs-md); }
+  p { margin: 0; }
+  details { margin-top: var(--space-1); }
+  summary { cursor: pointer; font-weight: 700; }
+  details p, details ul { margin: var(--space-2) 0 0; }
+  ul { padding-left: var(--space-5); }
   /* Gleichwertig: beide Knöpfe gleich breit, gleiche Farbe, gleiche Schrift */
-  .choices { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); }
-  .choices .btn { width: 100%; }
+  .choices { flex: 0 0 auto; display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); width: min(26rem, 100%); }
+  .choices .btn { width: 100%; justify-content: center; }
   /* Über der Leiste unten am Handy */
-  @media (max-width: 1060px) { .consent { bottom: calc(var(--space-12) + var(--space-5)); max-height: calc(100dvh - var(--space-12) - 2 * var(--space-5)); } }
-  @media (max-width: 420px) { .choices { grid-template-columns: 1fr; } }
+  @media (max-width: 1060px) {
+    .consent { bottom: var(--space-12); padding-block: var(--space-3); }
+    .c-in { flex-direction: column; align-items: stretch; gap: var(--space-3); }
+    .choices { width: 100%; }
+  }
 </style>
